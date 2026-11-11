@@ -107,31 +107,57 @@ def build(score, *, index=None, weights=None, title: str = "") -> str:
     except Exception:
         pass
 
-    # 结构质量（P10）：不需要审美评分的体检指标
+    # 结构测量（P10 改造）：只给关系数值，不给分、不分档
     try:
-        import s02_api
-        import s02_quality
-        con_q = index
-        payload_q = s02_api.build_payload(score, index_con=con_q, weights=cfg)
-        q = s02_quality.analyze(payload_q)
-        lines += ["### 1e 结构测量（测量值，不是评分）", "",
-                  f"- 覆盖 {q['coverage']:.0%}（置信 {q['confidence']}）",
-                  "", "| 指标 | 测量值 | 说明 |", "|---|---|---|"]
-        for k, v in q["metrics"].items():
-            lines.append(f"| `{k}` | {v:.2f} | {q['explain'].get(k, '')} |")
-        if q["missing"]:
-            lines.append("")
-            lines.append(f"- 未算：{'、'.join(q['missing'])}（数据不足）")
-        lines += ["", "- 想和参照集比位置："
-                  "`mscli s02 compare <曲> --refs <目录> | --batch <批次>`", ""]
+        import s02_measures
+        m = s02_measures.describe(score, sections=seg["sections"],
+                                  phrases=seg["phrases"], weights=cfg,
+                                  provisional_tags=[x["label"] for x in seg["sections"]])
+        f = m["facts"]
+        lines += ["### 1d 关系测量（数值，不是评分）", ""]
+        r = f["repetition"]
+        lines += [f"- 重复：逐音相同的小节占 **{r['verbatim_bar_ratio']:.0%}**；"
+                  f"最长主题 **{r['max_verbatim_bars']} 小节 × {r['theme_statements']} 遍**"
+                  f"（{r['theme_line']}，小节 {r['theme_at']}）；"
+                  f"移调重复 {r['transposed_pair_count']} 对"]
+        t = f["texture"]
+        lines += [f"- 织体：平均 {t['voice_count_mean']} 层、峰值 {t['polyphony_max']} 声；"
+                  f"声部配置变化 {t['texture_changes']} 次；"
+                  f"承载最多的是 `{t['top_line']}`（{t['top_line_share']:.0%}）；"
+                  f"同度叠置 {t['unison_doubling']}、八度叠置 {t['octave_doubling']}"]
+        g = f["register"]
+        lines += [f"- 音区：{g['pitch_min']}–{g['pitch_max']}（重心 {g['centroid']}）；"
+                  f"{g['layer_count']} 层；断层 {g['gap_count']} 处；"
+                  f"空八度 {g['vacant_octaves'] or '无'}"]
+        rh = f["rhythm"]
+        lines += [f"- 时间：起音间隔中位 {rh['onset_gap_median']} 拍；"
+                  f"切分 {rh['syncopation_ratio']:.0%}；"
+                  f"和声节奏 {rh['harmonic_rhythm_beats']} 拍/次"]
+        pf = f["performance"]
+        ped = pf["pedals"].get("sustain") or {}
+        if ped:
+            lines += [f"- 踏板：覆盖 {ped['coverage_ratio']:.0%}、每小节 {ped['presses_per_bar']} 次、"
+                      f"最小间隙 {ped['gap_min_beats']} 拍"]
+        ca = f["relations"]["call_response"]
+        if ca:
+            lines += ["- 句间呼应：" + "、".join(
+                f"{c['from']}→{c['to']}({c['interval']:+d} 半音)" for c in ca[:8])]
+        if m["violation_codes"]:
+            lines += ["", "硬约束违反（谱面自相矛盾，不是「分低」）：", "",
+                      "| 类型 | 处数 | 首例 |", "|---|---|---|"]
+            for code in m["violation_codes"]:
+                ex = next((v for v in m["violations"] if v["code"] == code), {})
+                lines.append(f"| `{code}` | {m['violation_counts'][code]} | "
+                             f"{ex.get('why', '')} |")
+        lines += ["", "- 说明：" + m["note"], ""]
     except Exception:
         pass
 
     # 连续维度（P4）：紧张/推进/留白/明亮
     try:
-        import s02_score
-        sc = s02_score.analyze_sections(score, seg["sections"], weights=cfg)
-        lines += ["### 1d 连续维度（0..1）", "",
+        import s02_dims
+        sc = s02_dims.analyze_sections(score, seg["sections"], weights=cfg)
+        lines += ["### 1e 归一化坐标（0..1 位置，不是分数）", "",
                   "| 段 | 紧张 | 推进 | 留白 | 明亮 |", "|---|---|---|---|---|"]
         for x in sc["sections"]:
             lines.append(f"| {x['id']} | {x['tension']:.2f} | {x['drive']:.2f} | "

@@ -1,7 +1,6 @@
 # Python
 __pycache__/
 *.py[cod]
-*.pyo
 .pytest_cache/
 
 # OS / editor
@@ -10,9 +9,10 @@ Thumbs.db
 .vscode/
 .idea/
 
-# generated outputs
+# 逐曲产出：只留 README 和示例目录
 inbox/*
 !inbox/README.md
+!inbox/示例目录/
 
 # local env
 .env

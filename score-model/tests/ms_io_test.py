@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""`.ms` 格式读写测试：往返、确定性、id 规则、歌词/乐器、拒绝非法输入。"""
+"""`.md` 格式读写测试：往返、确定性、id 规则、歌词/乐器、拒绝非法输入。"""
 from __future__ import annotations
 
 import sys as _sys
@@ -119,7 +119,7 @@ rejects("N5 缺字典 → 拒绝", lambda t: "\n".join(
 rejects("N6 伪版本 → 拒绝", lambda t: t.replace("ms 1", "ms 9", 1))
 
 # ── 流式读 ────────────────────────────────────────────────
-with tempfile.NamedTemporaryFile("w", suffix=".ms", delete=False, encoding="utf-8") as fh:
+with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as fh:
     fh.write(text)
     tmp = _Path(fh.name)
 try:
@@ -128,7 +128,7 @@ finally:
     tmp.unlink(missing_ok=True)
 
 # ── 真实谱：体积与往返 ────────────────────────────────────
-sample = ROOT / "fixtures" / "legacy" / "chords_and_pedal.ms"
+sample = ROOT / "fixtures" / "legacy" / "chords_and_pedal.md"
 if sample.exists():
     d4 = mj.loads(sample.read_text(encoding="utf-8"))
     t4 = io.dump(d4)

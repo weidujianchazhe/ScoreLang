@@ -24,34 +24,36 @@ w.turn(a[0], "key_noise")                     # 这乐器做不做得了，doc()
 w.pedal(p, "sustain", 0, 4)                   # 不在踏板表里 → 立刻报错并列出可用值
 doc = w.doc()                                 # 此时才成 MSDocument（并已校验）
 
-# ② 默认不写 .ms 文件（.ms 是基础结构文件，引擎严格校验，手改易崩）
-text = ms.dump(w.doc())      # 需要文本时才拿字符串；不落盘
-# 只有引擎侧/显式确认的流程才写：w.save("song.ms") 或 CLI --allow-write
+# ② 落盘只有一种形态：Markdown 曲谱文档
+text = ms.dump(w.doc())      # 需要看内部行式文本时才拿字符串；不落盘
+# 落盘用 w.save("song.md")；命令行要落盘加 --allow-write
 
 # ③ 直接分析（同一份内存文档，不必先写文件）
 from transform.ms_to_s02 import to_s02
 skeleton, report = ms.to_s02(doc, time_base_us=500_000)
 
 # ④ 或命令行
-#   mscli ms new song.ms --instruments "piano,violin" --bars 4
-#   mscli ms check song.ms
+#   mscli ms new song.md --instruments "piano,violin" --bars 4
+#   mscli ms check song.md
 #   mscli ms catalog --markdown
 #   mscli ms menu
 ```
 
-## 1b. 默认行为：不生成 .ms 文本文件
+## 1b. 默认行为：不落盘，要落就落 `.md`
 
-`.ms` 是引擎最基础的结构文件，随机生成/手改会直接破坏功能。因此：
+曲谱文档只有 `.md` 一种形态；`dump()` 产出的行式文本是引擎内部排查用的，不写文件。
+随机生成/手改结构会直接破坏功能，因此：
 
 | 场景 | 行为 |
 |---|---|
 | `Writer.doc()` / `ms.to_document()` | 只在内存里建文档，**不写文件** |
-| `ms.dump(doc)` | 返回 `.ms` 文本字符串，**不写文件**（给"要看内容"的场景） |
+| `ms.dump(doc)` | 返回行式文本字符串，**不写文件**（给"要看内容"的场景） |
+| `ms.save` / `w.save` | 写 `.md` 曲谱文档（原子写），唯一的落盘入口 |
 | `mscli ms new` | **默认只打印脚手架文本**；要落盘必须 `--out <路径> --allow-write` |
-| 导入（`mscli import`） | 唯一按需生成 `.ms` 的常规命令（MIDI/MusicXML → .ms） |
+| 导入（`mscli import`） | 按需生成 `.md` 的常规命令（MIDI/MusicXML → .md） |
 | 引擎内部（`ms_io.save`） | 原子写；不做权限判断（原包保持干净） |
 
-发布/外部使用建议：**不给"写 .ms"的入口**，消费者直接拿 `MSDocument` 对象做
+发布/外部使用建议：**不给"写文件"的入口**，消费者直接拿 `MSDocument` 对象做
 分析/渲染/出声；需要备份文本时用 `dump()`。`load()` 会对 V1–V19 做严格校验，
 手改通常直接被拒；但"合法而病态"的写法（如超长踏板链）由 V4c 等语义规则兜底。
 
@@ -108,14 +110,14 @@ registry.unregister_instrument("koto")
 
 ## 6. 内存文档 vs 落盘文件（回答"必须写文件吗"）
 
-**不必。** `MSDocument` 是工作对象，`.ms` 只是它的序列化：
+**不必。** `MSDocument` 是工作对象，`.md` 只是它的序列化：
 
 ```
 Writer / write_* → MSDocument（内存）
         ├── ms.validate() / ms.pedal_diagnostics()   # 直接校验
         ├── ms.to_s02(doc, time_base_us=…)           # 直接给 S02 分析（返回 (ScoreV02, report)）
         ├── ms.audio_samples(doc) / ms.to_wav(...)   # 直接出声
-        └── ms.save(doc, "song.ms")                  # 需要时才落盘
+        └── ms.save(doc, "song.md")                  # 需要时才落盘
 ```
 
 限制：`flow run` 协议（manifest/sha256/产物目录）是**文件驱动**的，想要合规留档仍需落盘一次；
@@ -148,17 +150,17 @@ V4c 踏板链过长：P1 sustain 连续 120 段、链长 240.0s（0.0s → 240.0
 
 ## 9. 内部版 vs 外部版（发布）
 
-`.ms` 是最基础的结构文件，**内部保留导出，发布版删掉**。
+`.md` 是曲谱文档，**内部保留读写，发布版删掉**。
 
 | 能力 | 内部仓库 | 外部版（`AIwriteScoreLang/`） |
 |---|---|---|
-| `.ms` 写文件（`ms_io.save` / `ms.save` / `Writer.save`） | ✅ | ❌ 直接报错 |
-| `.ms` 文本（`dump`） | ✅ | ❌ 直接报错（"不让瞎看"） |
+| `.md` 写文件（`ms_io.save` / `ms.save` / `Writer.save`） | ✅ | ❌ 直接报错 |
+| 行式文本（`dump`） | ✅ | ❌ 直接报错（"不让瞎看"） |
 | **ABC 谱导出** | ✅ `ms.export_abc` / `mscli ms export --abc` | ✅ 保留 |
 | **五线谱 SVG 导出** | ✅ `ms.export_staff` / `mscli ms export --staff` | ✅ 保留 |
 | 能力菜单 / 写谱对象 API | ✅ | ✅ |
 | S02 分析层 | ✅ | ❌ 不打包 |
-| 导入生成 `.ms` | ✅ `mscli import` | ❌ 拒绝 |
+| 导入生成 `.md` | ✅ `mscli import` | ❌ 拒绝 |
 
 构建发布版：
 
@@ -182,9 +184,9 @@ print(ms.export_abc(doc))     # ABC 谱
 svg = ms.export_staff(doc)    # 五线谱
 ```
 
-## 10. 任务脚本接口（外部推荐，不用知道 .ms）
+## 10. 任务脚本接口（外部推荐，不用知道 .md）
 
-外部 AI 只需要写一个任务 JSON（或调 `ms.build(spec)`），完全不接触 `.ms`：
+外部 AI 只需要写一个任务 JSON（或调 `ms.build(spec)`），完全不接触 `.md`：
 
 ```json
 {
@@ -254,11 +256,11 @@ mscli ms schema --json   # 给程序
 - 踏板种类与自动派生规则；
 - 限制：音高 21..108、踏板链判错条件。
 
-外部 AI 只需要读一次这个字典 + 写任务 JSON，**不需要知道 `.ms` 的任何语法**。
+外部 AI 只需要读一次这个字典 + 写任务 JSON，**不需要知道 `.md` 的任何语法**。
 
 ## 11. 内存文档直接给 S02 计算（不落任何文件）
 
-`MSDocument` 是工作对象，S02 只在内存里读它，**不需要写 `.ms`/`.s02` 文件**：
+`MSDocument` 是工作对象，S02 只在内存里读它，**不需要写 `.md`/`.s02` 文件**：
 
 ```python
 import ms
@@ -461,7 +463,7 @@ ms_io ──────── 旧档案行式读写（**只读兼容**，不在
 
 ```bash
 cd score-model
-python mscli.py export samples/ornaments.ms -o out/ornaments.mid --time-base 500000
+python mscli.py export samples/ornaments.md -o out/ornaments.mid --time-base 500000
 ```
 
 `--time-base` = **每四分音符多少微秒**（必填）。它是"微秒 → tick"的换算基准，也会被写成文件里的 tempo meta，所以播放速度和 `--time-base` 严格一致：
@@ -568,13 +570,13 @@ MS 允许 `release_us = None`（sustaining，比如一直按着的音）。MIDI 
 
 ```bash
 # 校验
-python mscli.py validate samples/simple_melody.ms
+python mscli.py validate samples/simple_melody.md
 
 # 摘要（事件数/时长/力度缺失）
-python mscli.py info samples/simple_melody.ms
+python mscli.py info samples/simple_melody.md
 
 # 出 MIDI 并试听
-python mscli.py export samples/simple_melody.ms -o out/demo.mid --time-base 500000
+python mscli.py export samples/simple_melody.md -o out/demo.mid --time-base 500000
 ```
 
 ---
@@ -583,7 +585,7 @@ python mscli.py export samples/simple_melody.ms -o out/demo.mid --time-base 5000
 
 
 > 一页看清：**每个模块用什么算法、怎么串起来、哪里慢、怎么改**。
-> 实测基准：`second.ms`（1295 事件 / 200.8 秒）。
+> 实测基准：`second.md`（1295 事件 / 200.8 秒）。
 
 ## 1. 模块与算法
 
@@ -615,7 +617,7 @@ python mscli.py export samples/simple_melody.ms -o out/demo.mid --time-base 5000
 | **② 校验** | parse → `validate`(V) → `check_playability`(C) → `check_realization`(R) | 三遍线性/排序扫描 |
 | **③ 投影** | `transform_events` → `ms_to_s02`（区间着色）→ `c3_judgment`（损失判定） | 排序 + 贪心着色 + 规则比对 |
 | **④ 出 MIDI** | 通道分配（贪心）→ 消息排序 → SMF 编码 | 贪心 + 排序 + 变长整数编码 |
-| **⑤ 出声** | `.mid` → sfizz/FluidSynth（采样） **或** `.ms` → 加法合成 | 外部采样器 / 内部加法合成 |
+| **⑤ 出声** | `.mid` → sfizz/FluidSynth（采样） **或** `.md` → 加法合成 | 外部采样器 / 内部加法合成 |
 | **⑥ 出图** | 布局（时间→x/音高→y）→ SVG 字符串 | 线性布局 + 连杠/分页 |
 
 **依赖方向**：`core ← notation/render/audio/transform/importers ← tools`，无反向依赖（已机检）。
@@ -624,7 +626,7 @@ python mscli.py export samples/simple_melody.ms -o out/demo.mid --time-base 5000
 
 | 步骤 | 耗时 | 相对 |
 |---|---|---|
-| 载入 `.ms` | 0.02 s | 基准 |
+| 载入 `.md` | 0.02 s | 基准 |
 | `validate`（V1–V13） | **0.002 s** | 极快 |
 | `check_playability`（C1–C6） | **0.002 s** | 极快 |
 | 导出 MIDI | **0.014 s** | 极快 |
@@ -719,7 +721,7 @@ python mscli.py export samples/simple_melody.ms -o out/demo.mid --time-base 5000
 3. 校验：`mscli validate <曲名>.md` 必须输出「合法」；
 4. 出成果：**只能** `mscli flow run <曲名>.md --time-base <60_000_000/BPM> --title "<曲名>"`（固定六步 + manifest）；
 5. 自检：`mscli flow check <run目录>` 必须 `"ok": true`；
-6. 看测量：`mscli s02 quality <曲名>.md --time-base <TB>`（12 项测量值，**没有总分**）；
+6. 看测量：`mscli s02 measure <曲名>.md --time-base <TB>`（关系测量表，**没有总分**）；
 7. 交付：贴出 `run_id`、六步耗时、测量值、以及你改过哪些地方。
 
 **硬规则：** 不许手改工具生成的产物（`.s02` / `.s02x` / `analysis.json` / `report.md` / `.svg`）；
@@ -903,7 +905,7 @@ python -B ...\tools\mscli.py flow run ^
 
 **第 6 步：看结果、必要时迭代**
 
-- 测量：`mscli s02 quality <曲名>.md --time-base <TB>`
+- 测量：`mscli s02 measure <曲名>.md --time-base <TB>`
   看 `coverage` / `structure` / `development` / `arc` / `playability` / `ending`，哪项低改哪项。
 - 改谱 → 回第 4 步。**每轮重新 `flow run`**，不要复用旧 run。
 

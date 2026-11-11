@@ -91,8 +91,8 @@ def analyze(ms_path: Path) -> dict:
     edge_rows = [{"a": e[0], "b": e[1], "kind": e[2], "weight": e[3]}
                  for e in edges if len(e) >= 4]
 
-    q = report.get("quality") or {}
-    metrics = dict(q.get("metrics") or {})
+    m = report.get("measures") or {}
+    facts = m.get("facts") or {}
     dims = [{k: s.get("dims", {}).get(k) for k in ("tension", "drive", "space", "bright")}
             | {"id": s.get("id"), "start_bar": s.get("start_bar"),
                "end_bar": s.get("end_bar"), "label": s.get("label")}
@@ -102,9 +102,9 @@ def analyze(ms_path: Path) -> dict:
         "song": ms_path.stem,
         "bpm": bpm,
         "summary": report.get("summary"),
-        "quality": {"metrics": metrics,
-                    "measurements": q.get("measurements"),
-                    "coverage": q.get("coverage")},
+        "measures": {"facts": facts,
+                     "violation_counts": m.get("violation_counts") or {},
+                     "coverage": m.get("coverage")},
         "motifs": motifs,
         "variants": variants,
         "motif_note_coverage": round(len(motif_note_ids) / max(1, len(score.notes)), 3),
@@ -124,9 +124,16 @@ def main() -> int:
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    files = sorted(Path(args.dir).glob("*/*.ms"))
+    # 任意层级都找（原来只找一层子目录，直接指向放曲谱的目录会报「没有 .md」）
+    # 排除：_ 开头的中间产物、s03 产物目录、reading.md（那是读解不是曲谱）
+    files = sorted(
+        p for p in Path(args.dir).rglob("*.md")
+        if not p.name.startswith("_")
+        and not p.name.endswith(".reading.md")
+        and "s03" not in p.relative_to(args.dir).parts
+    )
     if not files:
-        print("没有 .ms：", args.dir)
+        print("没有 .md：", args.dir)
         return 1
     rows = []
     for f in files:
@@ -142,7 +149,7 @@ def main() -> int:
             wr = csv.DictWriter(fh, fieldnames=["a", "b", "kind", "weight"])
             wr.writeheader()
             wr.writerows(data["edges"])
-        m = data["quality"]["metrics"] or {}
+        m = (data["measures"]["facts"] or {})
         rows.append({
             "song": data["song"], "notes": data["summary"]["notes"],
             "bpm": data["bpm"], "sections": len(data["sections"]),
@@ -153,10 +160,11 @@ def main() -> int:
                              max(1, len(data["sections"])), 3),
             "density": round(sum((s.get("drive") or 0) for s in data["sections"]) /
                              max(1, len(data["sections"])), 3),
-            "playability": m.get("playability"),
-            "structure": m.get("structure"),
-            "register": m.get("register"),
-            "variety": m.get("variety"),
+            "density_per_bar": (m.get("density") or {}).get("mean"),
+            "repeat_ratio": (m.get("repetition") or {}).get("verbatim_bar_ratio"),
+            "theme_statements": (m.get("repetition") or {}).get("theme_statements"),
+            "poly_max": (m.get("texture") or {}).get("polyphony_max"),
+            "violations": sum((data["measures"].get("violation_counts") or {}).values()),
             "edges_next": data["edges_by_kind"].get("next", 0),
             "edges_similar": data["edges_by_kind"].get("similar", 0),
             "edges_variant": data["edges_by_kind"].get("variant", 0),
@@ -168,12 +176,14 @@ def main() -> int:
         print(f"完成 {f.stem}: {data['summary']['notes']} 音, "
               f"{len(data['motifs'])} 动机, {len(data['variants'])} 变体")
     lines = ["# S02 结构/依附关系汇总（转换曲目）", "",
-             "| 曲目 | 音 | 段 | 句 | 动机 | 变体 | 动机覆盖 | 张力均值 | 密度均值 | 可弹性 | 结构 | 音区 | 变化 |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+             "| 曲目 | 音 | 段 | 句 | 动机 | 变体 | 动机覆盖 | 张力均值 | 密度均值 | "
+             "每小节密度 | 逐字重复率 | 主题陈述 | 复音上限 | 硬约束违反 |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         lines.append("| {song} | {notes} | {sections} | {phrases} | {motifs} | {variants} | "
-                     "{motif_cover} | {tension} | {density} | {playability} | {structure} | "
-                     "{register} | {variety} |".format(**r))
+                     "{motif_cover} | {tension} | {density} | {density_per_bar} | "
+                     "{repeat_ratio} | {theme_statements} | {poly_max} | "
+                     "{violations} |".format(**r))
     lines += ["", "## 关系数据（依附/重复/变体）", "",
               "| 曲目 | next 边 | similar 边 | variant 边 | 倒影 | 逆行 | 节奏变形 | 单动机最多出现 |",
               "|---|---|---|---|---|---|---|---|"]

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """MS 模型的 Markdown 文档格式（内部工程区）。
 
-目标：把 MSDocument 完整地写成**人可读、AI 可写**的 Markdown；
-不替代 .ms 线格式（`.ms` 仍保留），只是内部工程区的新默认文档格式。
+目标：把 MSDocument 完整地写成**人可读、AI 可写**的 Markdown。
+这是曲谱唯一的落盘格式，写出来就是完整文档：乐器、音符、踏板、转折/曲线/发声段/缺口都在里面。
 
 格式（v0，待确认）：
 
@@ -185,6 +185,10 @@ def loads(text: str) -> "ev.MSDocument":  # noqa: F811
     title = ""
     if lines and (lines[0].startswith("# MS 乐谱模型") or lines[0].startswith("# MS 文档")):
         title = lines[0].split("·", 1)[1].strip() if "·" in lines[0] else ""
+
+    ver = (meta.get("ms") or "1").strip()
+    if ver not in ("1", "-"):
+        raise ValueError(f"不支持的文档版本：{ver}（本工具只认 1）")
 
     def section(name):
         start = None

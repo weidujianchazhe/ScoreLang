@@ -32,7 +32,7 @@ for i, semi in enumerate([60, 62, 64, 65, 67]):
         pitch=ev.Pitch(step[0], 1 if "#" in step else 0, semi // 12 - 1, semi),
         release_state="given",
         dynamics=ev.Dynamics(ms.VALUE, 800, "relative_permille", "c", "measured")))
-src = tmp / "tiny.ms"
+src = tmp / "tiny.md"
 src.write_text(ms_io.dump(ev.MSDocument(events=events)), encoding="utf-8")
 
 out = tmp / "tiny.wav"

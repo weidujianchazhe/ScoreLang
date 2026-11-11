@@ -3,7 +3,7 @@
 
 用法：
     python tools/baseline_compare.py --spec task.json
-    python tools/baseline_compare.py --ms piece.ms
+    python tools/baseline_compare.py --doc piece.md
     python tools/baseline_compare.py --md piece.md
     （默认基线：inbox/s02/animenz_baseline_v3.json）
 
@@ -35,18 +35,18 @@ def load_song(arg: dict) -> Song:
     if arg.get("spec"):
         return ms.build(json.loads(Path(arg["spec"]).read_text(encoding="utf-8")))
     if arg.get("ms"):
-        doc = ms_io.load(arg["ms"])
+        doc = ms_io.load(arg["doc"])
         return Song(doc, bpm=float(arg.get("bpm") or 120), meter=(4, 4))
     if arg.get("md"):
         txt = Path(arg["md"]).read_text(encoding="utf-8")
         return ms_md.compile_song(txt)
-    raise SystemExit("需要 --spec / --ms / --md 之一")
+    raise SystemExit("需要 --spec / --doc / --md 之一")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--spec")
-    ap.add_argument("--ms")
+    ap.add_argument("--doc")
     ap.add_argument("--md")
     ap.add_argument("--bpm", type=float)
     ap.add_argument("--baseline",
@@ -56,9 +56,9 @@ def main() -> int:
     base = json.loads(Path(args.baseline).read_text(encoding="utf-8"))["baseline"]
     song = load_song(vars(args))
     with tempfile.TemporaryDirectory() as td:
-        ms_path = Path(td) / "x.ms"
-        ms_io.save(song._doc, str(ms_path))
-        data = s02_analyze.analyze(ms_path)
+        score_path = Path(td) / "x.md"
+        ms_io.save(song._doc, str(score_path))
+        data = s02_analyze.analyze(score_path)
         jf = Path(td) / "x.json"
         jf.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         vals = ab.collect(jf)

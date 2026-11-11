@@ -88,7 +88,7 @@ def compare(doc, s, b, tb, name):
 
 # ── 1. 三份示例谱 ─────────────────────────────────────────
 for name in ("simple_melody", "chords_and_pedal", "ornaments"):
-    doc = mj.loads((SAMPLES / f"{name}.ms").read_text(encoding="utf-8"))
+    doc = mj.loads((SAMPLES / f"{name}.md").read_text(encoding="utf-8"))
     s, b, losses, gaps = roundtrip(doc)
     B, C, dev, cnt, ped = compare(doc, s, b, TB, name)
     check(f"R6-B[{name}] 三槽数值全等", B)
@@ -97,7 +97,7 @@ for name in ("simple_melody", "chords_and_pedal", "ornaments"):
     check(f"R6[{name}] 踏板段数与深度一致", ped)
 
 # ── 2. 复杂节奏（7/8 第二首，含三连音 → 量化差异应可解释）────
-doc2 = ms_io.load(Path(__file__).resolve().parent.parent / "fixtures" / "legacy" / "chords_and_pedal.ms")
+doc2 = ms_io.load(Path(__file__).resolve().parent.parent / "fixtures" / "legacy" / "chords_and_pedal.md")
 s2, b2, l2, g2 = roundtrip(doc2, tb=416_667)
 B2, C2, dev2, cnt2, ped2 = compare(doc2, s2, b2, 416_667, "跳格子")
 check("R6-B[7/8] 三槽数值全等", B2)

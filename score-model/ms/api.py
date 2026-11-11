@@ -198,7 +198,7 @@ def import_musicxml(path, *, default_bpm: float = 120.0, **kw):
     from ms_import import import_musicxml as _m
     return _m(path, default_bpm=default_bpm, **kw)
 
-# ── 任务脚本接口（外部推荐用法：不必知道 .ms 结构） ──────
+# ── 任务脚本接口（外部推荐用法：不必知道文档结构） ──────
 def start(*, bpm: float = 120.0, meter=(4, 4), title: str = "",
           instruments=None, intent=None):
     """写作向导：按顺序填数据；intent 会编译成生成约束（密度/收束）。"""

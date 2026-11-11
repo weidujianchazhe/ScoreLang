@@ -2,7 +2,7 @@
 """S02 性能基线（P7）：把各层的耗时量出来，落成可复跑的表。
 
 用法：
-    python scripts/s02_bench.py --time-base 500000 a.ms b.ms [--json out.json]
+    python scripts/s02_bench.py --time-base 500000 a.md b.md [--json out.json]
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ import s02_index
 import s02_perturb
 import s02_probe
 import s02_render
-import s02_score
+import s02_dims as s02_dims
 import s02_segment
 
 
@@ -64,7 +64,7 @@ def bench_doc(doc, *, time_base_us: int = 500_000) -> dict:
         "index": _time(do_index),
         "report": _time(lambda: __import__("s02_report").build(score, title="bench")),
         "render_svg": _time(lambda: s02_render.render(score)),
-        "score_dims": _time(lambda: s02_score.analyze(score)),
+        "score_dims": _time(lambda: s02_dims.analyze(score)),
     }
     # 增量：改一个音后重算
     import copy

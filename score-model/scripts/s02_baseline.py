@@ -5,7 +5,7 @@
 先用现有成品建立"我们自己这批曲子长什么样"的基线。
 
 用法：
-    python scripts/s02_baseline.py out/inbox/baseline --time-base 500000 a.ms b.ms ...
+    python scripts/s02_baseline.py out/inbox/baseline --time-base 500000 a.md b.md ...
 """
 from __future__ import annotations
 
@@ -104,7 +104,7 @@ def run(paths: list, outdir, *, time_base_us: int, grid: int = 480) -> list:
 
 if __name__ == "__main__":
     if len(_sys.argv) < 3:
-        print("用法：s02_baseline.py <outdir> <file.ms>... [--time-base N]")
+        print("用法：s02_baseline.py <outdir> <file.md>... [--time-base N]")
         raise SystemExit(2)
     args = _sys.argv[1:]
     tb = 500_000

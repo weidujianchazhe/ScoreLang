@@ -40,9 +40,9 @@ def make_doc(semis):
 tmp = _Path(tempfile.mkdtemp())
 # 造两首小曲：一首 4 个音、一首 8 个音（密度不同）
 for name, semis in (("a", [60, 62, 64, 65]), ("b", [60, 62, 64, 65, 67, 69, 71, 72])):
-    (tmp / f"{name}.ms").write_text(ms_io.dump(make_doc(semis)), encoding="utf-8")
+    (tmp / f"{name}.md").write_text(ms_io.dump(make_doc(semis)), encoding="utf-8")
 
-rows = s02_baseline.run([tmp / "a.ms", tmp / "b.ms"], tmp / "out", time_base_us=500_000)
+rows = s02_baseline.run([tmp / "a.md", tmp / "b.md"], tmp / "out", time_base_us=500_000)
 check("B1 两首都跑出结果", len(rows) == 2, str([r["name"] for r in rows]))
 check("B2 汇总字段齐全",
       set(rows[0]) >= {"name", "notes", "sections", "density_mean", "centroid_mean",
@@ -57,7 +57,7 @@ check("B5 汇总文件写出", (tmp / "out" / "summary.md").exists()
 check("B6 每首都有 probe.json", (tmp / "out" / "a.probe.json").exists()
       and (tmp / "out" / "b.probe.json").exists())
 check("B7 汇总表含表头与两行", (tmp / "out" / "summary.md").read_text(encoding="utf-8").count("| a |") == 1)
-check("B8 确定性", s02_baseline.run([tmp / "a.ms", tmp / "b.ms"], tmp / "out2",
+check("B8 确定性", s02_baseline.run([tmp / "a.md", tmp / "b.md"], tmp / "out2",
                                     time_base_us=500_000) == rows)
 check("B9 JSON 可解析",
       json.loads((tmp / "out" / "summary.json").read_text(encoding="utf-8"))[0]["name"] == "a")

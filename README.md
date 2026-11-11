@@ -1,6 +1,6 @@
 # ScoreLang · 技能包
 
-> 整个 `ScoreLang` 就是**技能包**；`score-model/` 是包内的工程本体。
+> 整个 `F:\output\ScoreLang` 就是**技能包**；`score-model/` 是包内的工程本体。
 > 平台入口：**[`SKILL.md`](SKILL.md)**；工程总览：**[`score-model/START_HERE.md`](score-model/START_HERE.md)**。
 
 ## 目录

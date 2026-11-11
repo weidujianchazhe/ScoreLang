@@ -265,7 +265,7 @@ check("P29 踏板行按时间插在音之间（0.5s 在 0s 与 1.0s 之间）",
       f"ped@{i_ped} n2@{i_n2}")
 
 # 旧文件（独立 pedals 区块）仍可读，写回时并入事件流
-legacy_text = (ROOT / "fixtures" / "legacy" / "chords_and_pedal.ms").read_text(encoding="utf-8")
+legacy_text = (ROOT / "fixtures" / "legacy" / "chords_and_pedal.md").read_text(encoding="utf-8")
 legacy_doc = ms_io.parse(legacy_text)
 check("P30 旧文件（pedals 区块）仍解析出 2 段踏板", len(legacy_doc.pedals) == 2,
       str(len(legacy_doc.pedals)))

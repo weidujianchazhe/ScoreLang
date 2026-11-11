@@ -8,14 +8,14 @@
 
 用法（CLI）：
     mscli s02 diff old.s02 new.s02 -o diff.md
-    mscli s02 diff old.ms new.ms --time-base 500000
+    mscli s02 diff old.md new.md --time-base 500000
 """
 from __future__ import annotations
 
 import s02_fingering
 import s02_probe
 import s02_perturb
-import s02_score
+import s02_dims
 import s02_segment
 
 NOTE_FIELDS = ("semi", "onset", "duration", "permille", "voice")
@@ -73,7 +73,7 @@ def _windows(score) -> dict:
 
 def _sections(score) -> list:
     seg = s02_segment.segment(score)
-    sc = s02_score.analyze_sections(score, seg["sections"])
+    sc = s02_dims.analyze_sections(score, seg["sections"])
     dims = {x["id"]: x for x in sc["sections"]}
     out = []
     for x in seg["sections"]:
@@ -82,7 +82,7 @@ def _sections(score) -> list:
             "id": x["id"], "start_bar": x["start_bar"], "end_bar": x["end_bar"],
             "label": x["label"], "tension": x.get("tension_adj"),
             "perturb": x.get("perturb", 0),
-            "dims": {k: d.get(k) for k in s02_score.DIMS},
+            "dims": {k: d.get(k) for k in s02_dims.DIMS},
         })
     return out
 
@@ -143,7 +143,7 @@ def compare(score_a, score_b, *, top: int = 10) -> dict:
         if x and y:
             row["tension"] = {"old": x.get("tension"), "new": y.get("tension")}
             row["dims"] = {k: {"old": x["dims"].get(k), "new": y["dims"].get(k)}
-                           for k in s02_score.DIMS
+                           for k in s02_dims.DIMS
                            if abs((x["dims"].get(k) or 0) - (y["dims"].get(k) or 0)) > 1e-6}
         pairs.append(row)
     return {

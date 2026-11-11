@@ -32,17 +32,12 @@ import ms_midi as mm
 
 
 def _load(path: str) -> "ev.MSDocument":
-    """按文件尾标识读入：`.md` → 文档写法（标签式/表格式自动识别）；旧档案 → 只读兼容。"""
+    """读入曲谱：按内容识别（Markdown 文档 / 行式旧档案），不看后缀。"""
     p = Path(path)
     if not p.exists():
         raise SystemExit(f"文件不存在：{path}")
     try:
-        if p.suffix.lower() == ".md":
-            import ms_md
-            return ms_md.load(p)
-        if p.suffix == ".ms":
-            return ms_io.load(p)          # 旧档案：只读兼容，不是写作格式
-        return mj.loads(p.read_text(encoding="utf-8"))
+        return ms_io.load(p)
     except ValueError as e:
         raise SystemExit(f"读入失败：{e}")
 
@@ -176,12 +171,8 @@ def cmd_import(args) -> int:
     for g in doc.gaps:
         print(f"  缺口 {g.get('code')}: {g.get('detail')}")
     out = args.out or str(src.with_suffix(".md"))
-    if str(out).lower().endswith(".md"):
-        import ms_md
-        ms_md.save(doc, out)            # 写作格式：md 文档
-    else:
-        Path(out).write_text(mj.dumps(doc), encoding="utf-8")   # 旧档案：仅显式指定后缀时
-    print(f"已写出 {out}（{len(doc.events)} 事件）")
+    written = ms_io.save(doc, out)          # 只会写 Markdown 曲谱文档
+    print(f"已写出 {written}（{len(doc.events)} 事件）")
     return 0
 
 
@@ -236,7 +227,7 @@ def _load_score(path: str, time_base: int | None = None):
     import s02_io
 
     p = Path(path)
-    if p.suffix.lower() in {".md", ".ms"}:
+    if p.suffix.lower() == ".md":
         if not time_base:
             raise SystemExit("从乐谱投影需要 --time-base（µs / 四分音符），不猜时间基准")
         from ms_to_s02 import to_s02
@@ -438,18 +429,18 @@ def cmd_s02_perturb(args) -> int:
     return 0
 
 
-def cmd_s02_score(args) -> int:
-    """连续维度打分（紧张/推进/留白/明亮）+ 反权重建议。"""
+def cmd_s02_dims(args) -> int:
+    """归一化坐标（紧张/推进/留白/明亮）+ 反解建议。坐标是位置，不是分数。"""
     import json
 
-    import s02_score
+    import s02_dims
     import s02_segment
     import s02_weights as wt
 
     cfg = wt.load(args.weights)
     score = _load_score(args.file, getattr(args, "time_base", None))
     seg = s02_segment.segment(score, weights=cfg)
-    res = s02_score.analyze_sections(score, seg["sections"], weights=cfg)
+    res = s02_dims.analyze_sections(score, seg["sections"], weights=cfg)
 
     target = {}
     if args.target:
@@ -462,12 +453,12 @@ def cmd_s02_score(args) -> int:
         payload = {"sections": res["sections"]}
         if target:
             cur = res["sections"][0] if res["sections"] else {}
-            payload["suggest"] = s02_score.suggest(target, {
+            payload["suggest"] = s02_dims.suggest(target, {
                 "density": cur.get("drive", 0) and cur.get("drive"), "centroid": 64.0},
                 res["cfg"]) if res["sections"] else {}
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
-        print("段   小节      标签       紧张   推进   留白   明亮")
+        print("段   小节      暂定标签     紧张   推进   留白   明亮")
         print("---  --------  --------   ----   ----   ----   ----")
         for x in res["sections"]:
             print(f"{x['id']}   {x['start_bar']:2d}–{x['end_bar']:3d}     "
@@ -475,9 +466,9 @@ def cmd_s02_score(args) -> int:
                   f"{x['space']:.3f}  {x['bright']:.3f}")
         if target:
             cur = res["sections"][0] if res["sections"] else {"drive": 0.5}
-            sug = s02_score.suggest(target, {"density": 8.0, "centroid": 64.0,
+            sug = s02_dims.suggest(target, {"density": 8.0, "centroid": 64.0,
                                              "tension_raw": 0.3}, res["cfg"])
-            print("\n反权重建议：" + s02_score.explain(sug))
+            print("\n反解建议：" + s02_dims.explain(sug))
     if args.out:
         Path(args.out).write_text(json.dumps(res, ensure_ascii=False, indent=2),
                                   encoding="utf-8")
@@ -539,34 +530,50 @@ def cmd_s02_instruments(args) -> int:
     return 0
 
 
-def cmd_s02_quality(args) -> int:
-    """结构质量：不需要审美评分的那套指标。"""
+def cmd_s02_measure(args) -> int:
+    """结构测量：关系数值表（不给分、不分档）。"""
     import json
 
     import s02_api
-    import s02_quality
+    import s02_measures
     import s02_weights as wt
 
     score = _load_score(args.file, getattr(args, "time_base", None))
     payload = s02_api.build_payload(score, weights=wt.load(args.weights))
-    # 没给 .s02x 时临时建一份内存索引，让"动机发展"这项也能算（约 0.2s）
-    if not payload.get("motifs"):
-        import s02_index
-        idx = s02_index.build(score)
-        payload["motifs"] = [{"id": m.id, "length": m.length, "count": m.count}
-                             for m in idx["motifs"]]
-        payload["variants"] = [{"motif": v[0], "transform": v[1]} for v in idx["variants"]]
-    q = s02_quality.analyze(payload)
+    m = s02_measures.describe(score, sections=payload.get("sections"),
+                              phrases=payload.get("phrases"),
+                              provisional_tags=[s.get("label")
+                                                for s in payload.get("sections") or []],
+                              weights=wt.load(args.weights))
     if args.json:
-        print(json.dumps(q, ensure_ascii=False, indent=2))
+        print(json.dumps(m, ensure_ascii=False, indent=2))
         return 0
-    print(f"结构测量（不是评分）· 覆盖 {q['coverage']:.0%} · 置信 {q['confidence']}")
-    print("指标            测量值  说明")
-    for k, v in q["metrics"].items():
-        print(f"  {k:14s} {v:5.2f}  {q['explain'].get(k, '')}")
-    if q["missing"]:
-        print("未计算：" + "、".join(q["missing"]) + "（数据不足，单声部/段落过少等）")
-    print("注意：这些是测量值，不是评分；跨曲比较请用 `s02 compare`（分位）。")
+    print(s02_measures.to_text(m))
+    print()
+    print("注意：这些是数值（多密、多像、隔多远、够不够得着），不是评分。")
+    print("      跨曲比较用 `s02 compare`（给分位），好不好听请去听或用 `s02 taste`。")
+    return 0
+
+
+def cmd_s03_translate(args) -> int:
+    """整篇翻译：主题档案 + 承诺账本 + 缺口 + 读解（不给分）。"""
+    import json
+
+    import s03_api
+
+    score = _load_score(args.file, getattr(args, "time_base", None))
+    name = args.name or Path(args.file).stem
+    res = s03_api.translate(score, name=name)
+    if args.json:
+        out = {k: v for k, v in res.items() if k != "reading"}
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0
+    out_dir = args.out or (Path(args.file).parent / "s03" / name)
+    files = s03_api.write(out_dir, name, res)
+    print(res["reading"])
+    print()
+    for k, v in files.items():
+        print(f"已写出 {k}: {v}")
     return 0
 
 
@@ -599,7 +606,7 @@ def cmd_s02_compare(args) -> int:
 
 
 def cmd_s02_calibrate(args) -> int:
-    """用参照曲目校准 `[score]` 与 `[label]` 阈值（不覆盖默认值）。"""
+    """用参照曲目校准 `[dim]` 与 `[label]` 阈值（不覆盖默认值）。"""
     import s02_calibrate
     import s02_weights as wt
 
@@ -1179,20 +1186,20 @@ def build_parser() -> argparse.ArgumentParser:
                     help="输入 .md 时必填（µs / 四分音符）")
     pb.set_defaults(func=cmd_s02_perturb)
 
-    sc = s02sub.add_parser("score", help="连续维度打分（紧张/推进/留白/明亮）")
+    sc = s02sub.add_parser("dims", help="归一化坐标（紧张/推进/留白/明亮），不是分数")
     sc.add_argument("file")
     sc.add_argument("--weights", help="权重 TOML（默认内置）")
-    sc.add_argument("--target", help="反权重目标，如 drive=0.9,tension=0.8")
+    sc.add_argument("--target", help="反解目标坐标，如 drive=0.9,tension=0.8")
     sc.add_argument("--json", action="store_true")
     sc.add_argument("-o", "--out", help="把 JSON 写到文件")
     sc.add_argument("--time-base", type=int, dest="time_base",
                     help="输入 .md 时必填（µs / 四分音符）")
-    sc.set_defaults(func=cmd_s02_score)
+    sc.set_defaults(func=cmd_s02_dims)
 
     cmp = s02sub.add_parser("compare", help="与参照集比较（分位，不给分）")
     cmp.add_argument("file")
     cmp.add_argument("--refs", help="参照目录（.md / .s02）")
-    cmp.add_argument("--batch", help="inbox/batches 下的批次名")
+    cmp.add_argument("--batch", help="library/batches 下的批次名")
     cmp.add_argument("--library", help="数据目录")
     cmp.add_argument("--json", action="store_true")
     cmp.add_argument("--time-base", type=int, dest="time_base",
@@ -1209,13 +1216,13 @@ def build_parser() -> argparse.ArgumentParser:
     ins.add_argument("--family", help="只列某个族（piano/strings/reed/brass…）")
     ins.set_defaults(func=cmd_s02_instruments)
 
-    ql = s02sub.add_parser("quality", help="结构质量指标（不需要审美评分）")
-    ql.add_argument("file")
-    ql.add_argument("--weights", help="权重 TOML")
-    ql.add_argument("--json", action="store_true")
-    ql.add_argument("--time-base", type=int, dest="time_base",
-                    help="输入 .md 时必填（µs / 四分音符）")
-    ql.set_defaults(func=cmd_s02_quality)
+    msr = s02sub.add_parser("measure", help="结构测量表（关系数值，不给分）")
+    msr.add_argument("file")
+    msr.add_argument("--weights", help="权重 TOML")
+    msr.add_argument("--json", action="store_true")
+    msr.add_argument("--time-base", type=int, dest="time_base",
+                     help="输入 .md 时必填（µs / 四分音符）")
+    msr.set_defaults(func=cmd_s02_measure)
 
     ca = s02sub.add_parser("calibrate", help="用参照曲目校准阈值（分位数）")
     ca.add_argument("files", nargs="+", help="参照曲目（.md 或 .s02）")
@@ -1276,6 +1283,18 @@ def build_parser() -> argparse.ArgumentParser:
     rf.add_argument("--time-base", type=int, dest="time_base", default=500000,
                     help="µs / 四分音符（默认 500000）")
     rf.set_defaults(func=cmd_s02_refs)
+
+    # ── S03 翻译层：谱子进，账本 / 缺口 / 读解出 ──
+    s03 = sub.add_parser("s03", help="S03：翻译层（主题档案 / 承诺账本 / 缺口 / 读解）")
+    s03sub = s03.add_subparsers(dest="s03cmd", required=True)
+    tr3 = s03sub.add_parser("translate", help="整篇翻译：账本 + 缺口 + 读解（不给分）")
+    tr3.add_argument("file", help=".s02 或 .md/.md")
+    tr3.add_argument("--time-base", type=int, dest="time_base", default=None,
+                     help="输入 .md/.md 时必填（µs / 四分音符）")
+    tr3.add_argument("--out", default=None, help="输出目录（默认 <输入目录>/s03/<曲名>）")
+    tr3.add_argument("--json", action="store_true", help="打印 JSON（主题/账本/缺口），不写文件")
+    tr3.add_argument("--name", default="", help="曲名（默认取文件名）")
+    tr3.set_defaults(func=cmd_s03_translate)
 
     # ── 工具链协议：flow run / check / list ──
     fl = sub.add_parser("flow", help="工具链协议：一次 run 走完固定六步并留档")
@@ -1372,14 +1391,14 @@ def build_parser() -> argparse.ArgumentParser:
     mck.set_defaults(func=cmd_ms)
 
     mn = mssub.add_parser("new", help="生成脚手架文本（默认只打印，不写文件）")
-    mn.add_argument("out", nargs="?", help=".ms 路径（需同时加 --allow-write）")
+    mn.add_argument("out", nargs="?", help=".md 路径（需同时加 --allow-write）")
     mn.add_argument("--instruments", default="acoustic_grand_piano",
                     help="逗号分隔类型码（如 piano,violin）")
     mn.add_argument("--bpm", type=float, default=120.0)
     mn.add_argument("--beats-per-bar", type=int, default=4)
     mn.add_argument("--bars", type=int, default=2)
     mn.add_argument("--allow-write", dest="allow_write", action="store_true",
-                    help="显式允许写 .ms 文件（默认不写）")
+                    help="显式允许写 .md 文件（默认不写）")
     mn.set_defaults(func=cmd_ms)
 
     return p

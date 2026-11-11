@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import s02_score as score_mod
+import s02_dims as score_mod
 import s02_weights as wt
 
 
@@ -35,7 +35,7 @@ def percentile(values: list, p: float) -> float:
 def collect(scores: list, *, weights=None) -> dict:
     """收集参照曲目的原始量。
 
-    · 窗口级：给 `[score]` 的 center/scale 用（维度是逐窗口算的）；
+    · 窗口级：给 `[dim]` 的 center/scale 用（维度是逐窗口算的）；
     · **段级**：给 `[label]` 的阈值用——标签是打在段落上的，
       用窗口分位数去卡段均值会系统性偏严（实测把整首都判成"陈述"）。
     """
@@ -84,7 +84,7 @@ def derive(collected: dict) -> dict:
     c_mid, c_scale, _c_lo, _c_hi = band(c)
 
     return {
-        "score": {
+        "dim": {
             "tension_center": round(t_mid, 4), "tension_scale": round(t_scale, 4),
             "drive_center": round(d_mid, 3), "drive_scale": round(d_scale, 3),
             "space_center": round(d_mid, 3), "space_scale": round(d_scale, 3),
@@ -119,7 +119,7 @@ def write_toml(derived: dict, path, *, meta: dict | None = None) -> Path:
     lines = ["# S02 校准权重（由 tools 生成，不覆盖 s02_weights.DEFAULTS）"]
     for k, v in (meta or {}).items():
         lines.append(f"# {k}: {v}")
-    for section in ("score", "label"):
+    for section in ("dim", "label"):
         lines.append("")
         lines.append(f"[{section}]")
         for k, v in derived[section].items():
@@ -137,21 +137,21 @@ def report(derived: dict, *, current: dict | None = None, path=None) -> str:
            "## 1. 分布（分位数）", "",
            "| 量 | p10 | p50 | p90 |", "|---|---|---|---|"]
     out.append(f"| 张力 raw | {st['tension_p10']} | "
-               f"{derived['score']['tension_center']} | {st['tension_p90']} |")
-    out.append(f"| 密度 | {st['density_p10']} | {derived['score']['drive_center']} | "
+               f"{derived['dim']['tension_center']} | {st['tension_p90']} |")
+    out.append(f"| 密度 | {st['density_p10']} | {derived['dim']['drive_center']} | "
                f"{st['density_p90']} |")
-    out.append(f"| 音区 | {st['centroid_p10']} | {derived['score']['bright_center']} | "
+    out.append(f"| 音区 | {st['centroid_p10']} | {derived['dim']['bright_center']} | "
                f"{st['centroid_p90']} |")
     out += ["", "## 2. 阈值：默认 → 校准", "",
             "| 键 | 默认 | 校准 | 变化 |", "|---|---|---|---|"]
-    for section in ("score", "label"):
+    for section in ("dim", "label"):
         for k, v in derived[section].items():
             old = (cur.get(section) or {}).get(k)
             if old is None:
                 continue
             delta = "" if not isinstance(old, (int, float)) else f"{v - old:+.3f}"
             out.append(f"| {section}.{k} | {old} | {v} | {delta} |")
-    out += ["", "> 校准只改 `[score]` 与 `[label]`；其余段（segment/perturb/fingering）保持默认。"]
+    out += ["", "> 校准只改 `[dim]` 与 `[label]`；其余段（segment/perturb/fingering）保持默认。"]
     text = "\n".join(out) + "\n"
     if path:
         Path(path).write_text(text, encoding="utf-8")

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""出图（工程外转发壳）：`.ms` → SVG。
+"""出图（工程外转发壳）：`.md` → SVG。
 
 真正的实现在 `../score-model/tools/render_svg.py`，这里只做转发，
 保证旧命令 `python tools/render_svg.py ...` 继续可用，且不写死任何绝对路径

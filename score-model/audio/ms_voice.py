@@ -13,7 +13,7 @@
 声调：0=未标 1=阴平 2=阳平 3=上声 4=去声 5=轻声。
 
 未来的真实合成器（VOCALOID / Synthesizer V / DiffSinger）只需替换本文件实现，
-`make_audio` 与 `.ms` 格式都不用动。
+`make_audio` 与曲谱文档都不用动。
 """
 from __future__ import annotations
 

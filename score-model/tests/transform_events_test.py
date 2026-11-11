@@ -89,7 +89,7 @@ check("N13 力度已进槽，不再记为损失",
 # ── 与示例谱联动 ──────────────────────────────────────────
 from pathlib import Path
 SAMPLES = ROOT / "fixtures" / "legacy"
-d = mj.loads((SAMPLES / "simple_melody.ms").read_text(encoding="utf-8"))
+d = mj.loads((SAMPLES / "simple_melody.md").read_text(encoding="utf-8"))
 e2 = te.map_events_ms_to_s02(d, DECL, SCOPE, time_base_us=TB)
 check("N14 示例谱经新入口 → 目标校验通过", e2.target_validation_status == tc.TV_VERIFIED,
       str(e2.target_validation_errors))

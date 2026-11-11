@@ -147,7 +147,7 @@ check("A8 自定义标签可用", len(_loop["song"]._doc.events) == 2,
       str(len(_loop["song"]._doc.events)))
 check("A9 curve 动作编译", len(_loop["song"]._doc.curves) == 2,
       str(len(_loop["song"]._doc.curves)))
-check("A10 作者格式→S02 报告", bool(_loop["report"].get("quality"))
+check("A10 作者格式→S02 报告", bool(_loop["report"].get("measures"))
       and _loop["summary"].get("notes") == 2,
       str(_loop["summary"]))
 
@@ -163,10 +163,10 @@ with _tf.TemporaryDirectory() as _td:
     _doc2 = _ms.load(_p)
     check("B1 Song.save_md → ms.load(.md)", len(_doc2.events) == 1,
           str(len(_doc2.events)))
-    _p2 = _os.path.join(_td, "x.ms")
-    _s.save_ms(_p2)
+    _p2 = _os.path.join(_td, "y.md")
+    _s.save_md(_p2)
     _doc3 = _ms.load(_p2)
-    check("B2 Song.save_ms → ms.load(.ms)", len(_doc3.events) == 1)
+    check("B2 Song.save_md 二次保存 → ms.load(.md)", len(_doc3.events) == 1)
 
 # ── lint 预检 ──
 _lint_ok = ms_md.lint("""# x

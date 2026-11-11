@@ -40,7 +40,7 @@ FREE_DICTS = ("src", "scale", "exc")   # 值域可扩展的字典
 
 
 class FormatError(ValueError):
-    """.ms 解析/写出错误。"""
+    """行式档案解析/写出错误。"""
 
 
 def _fmt_id(n: int) -> str:
@@ -212,7 +212,7 @@ def _index(dic: dict, name: str, value) -> str:
 
 
 def dump(doc) -> str:
-    """把 MSDocument 写成 `.ms` 文本（确定性：同数据两次字节一致）。"""
+    """把 MSDocument 写成行式文本（旧档案兼容格式；确定性：同数据两次字节一致）。"""
     errs = ev.validate(doc)
     if errs:
         raise FormatError("文档不合法，拒绝写出：" + "；".join(errs[:3]))
@@ -343,6 +343,12 @@ dumps = dump
 # ── 读入 ─────────────────────────────────────────────────────
 
 def parse(text: str):
+    # 落盘就是 Markdown 文档；行式文本只用来读旧档案。按内容判断，不看后缀。
+    if text.lstrip().startswith("#"):
+        import ms_md
+
+        return ms_md.loads(text)
+
     lines = text.splitlines()
     if not lines:
         raise FormatError("空文件")
@@ -573,12 +579,23 @@ loads = parse
 
 
 def save(doc, path) -> Path:
-    """原子写：先写临时文件再替换，读者永远看不到半截文件。"""
+    """原子写：先写临时文件再替换，读者永远看不到半截文件。
+
+    落盘一律是 Markdown 文档；后缀被强制成 `.md`，写不了别的形态。
+    """
     import os
     import tempfile
 
+    import ms_md
+
+    errs = ev.validate(doc)
+    if errs:
+        raise FormatError("文档不合法，拒绝写出：" + "；".join(errs[:3]))
+
     p = Path(path)
-    text = dump(doc)
+    if p.suffix.lower() != ".md":
+        p = p.with_suffix(".md")
+    text = ms_md.dumps(doc)
     fd, tmp = tempfile.mkstemp(dir=str(p.parent), prefix=p.name + ".", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
@@ -616,6 +633,10 @@ def fingerprint(doc) -> str:
 
 def iter_events(path):
     """流式读事件：只把事件行逐条产出，不整份建模（大文件用）。"""
+    raw = Path(path).read_text(encoding="utf-8")
+    if raw.lstrip().startswith("#"):
+        yield from parse(raw).events
+        return
     dic: dict[str, list[str]] = {}
     inst_count = 0
     in_events, remaining = False, 0

@@ -51,12 +51,13 @@ def export_check(spec, *, intent=None, strict: bool = False) -> dict:
         rep = {}
     summary = rep.get("summary") or {}
     if summary.get("instruments") == 1:
-        res["info"].append("单编制：ending_voices 不评估（正常）")
+        res["info"].append("单编制：各乐器收束（ending）不评估（正常）")
     if summary.get("pedals") == 0:
         res["info"].append("无踏板：想用踏板可加 pedals 或 pedal=auto")
-    metrics = ((rep.get("quality") or {}).get("metrics") or {})
-    if metrics.get("dynamics") is not None and float(metrics["dynamics"]) < 0.05:
-        res["info"].append("力度变化很低：如果不是有意，可加 level/permille")
+    facts = ((rep.get("measures") or {}).get("facts") or {})
+    vstd = (((facts.get("performance") or {}).get("velocity") or {}).get("std"))
+    if isinstance(vstd, (int, float)) and vstd < 20:
+        res["info"].append("力度变化很低（std < 20‰）：如果不是有意，可加 level/permille")
 
     ok = not res["blockers"] and (not strict or not res["warnings"])
     res["ok"] = ok

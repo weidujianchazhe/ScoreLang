@@ -100,7 +100,7 @@ SAMPLES = ROOT / "fixtures" / "legacy"
 ok = True
 detail = []
 for name in ("simple_melody", "chords_and_pedal", "ornaments"):
-    d = mj.loads((SAMPLES / f"{name}.ms").read_text(encoding="utf-8"))
+    d = mj.loads((SAMPLES / f"{name}.md").read_text(encoding="utf-8"))
     s, l = conv.to_s02(d, time_base_us=TB)
     errs = s.validate()
     detail.append(f"{name}:{len(s.notes)}音/{len(l)}损失/{len(errs)}错")

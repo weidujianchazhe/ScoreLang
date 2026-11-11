@@ -35,9 +35,11 @@ def _report(spec, intent):
 
 
 def _metrics(rep):
-    q = rep.get("quality") or {}
-    return {"metrics": dict(q.get("metrics") or {}),
-            "measurements": dict(q.get("measurements") or {})}
+    m = rep.get("measures") or {}
+    f = m.get("facts") or {}
+    return {"violation_counts": dict(m.get("violation_counts") or {}),
+            "facts": {k: f.get(k) for k in
+                      ("density", "repetition", "texture", "register", "ending")}}
 
 
 def _note_interval(n):
@@ -117,14 +119,13 @@ def _fix_ending(spec, intent, rep):
     if not notes:
         return []
     total = max(_note_interval(n)[1] for n in notes)
-    meas = ((rep.get("quality") or {}).get("measurements") or {})
+    facts = ((rep.get("measures") or {}).get("facts") or {})
     want = bool(((intent or {}).get("ending") or {}).get("stagger_voices"))
     try:
-        ve = float(((rep.get("quality") or {}).get("metrics") or {})
-                   .get("ending_voices") or 0.0)
+        ve = float((facts.get("ending") or {}).get("stagger_ratio") or 0.0)
     except (TypeError, ValueError):
         ve = 0.0
-    if not want and ve >= 0.3:
+    if not want and ve >= 0.02:
         return []
     step = max(0.5, total * 0.02)
     last_by_inst = {}
@@ -240,12 +241,11 @@ def analyze_fix(spec_or_song, *, intent=None, apply=True, max_rounds=3) -> dict:
         hard_ok = True
         warnings.append(f"check_spec 无法执行（跳过）：{exc}")
 
-    # 全局变化提示：非目标指标下降 >0.1 时记录
-    for k, v in before["metrics"].items():
-        nv = after["metrics"].get(k)
-        if isinstance(v, (int, float)) and isinstance(nv, (int, float)):
-            if nv < v - 0.1:
-                warnings.append(f"全局注意：{k} 由 {v} 降到 {nv}（局部修复可能影响整体）")
+    # 全局提示：修复后硬约束违反变多 → 记录下来（局部修可能牵动别处）
+    for k, v in (before.get("violation_counts") or {}).items():
+        nv = (after.get("violation_counts") or {}).get(k, 0)
+        if nv > v:
+            warnings.append(f"全局注意：{k} 由 {v} 处增到 {nv} 处（局部修复可能引入新违反）")
 
     return {"ok": True, "spec": spec, "fixes": applied,
             "before": before, "after": after,

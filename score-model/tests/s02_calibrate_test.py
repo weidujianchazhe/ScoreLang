@@ -57,11 +57,11 @@ derived = cal.derive(collected)
 check("C5 收集到窗口与段落",
       derived["stats"]["samples"] > 0 and derived["stats"]["pieces"] == 2,
       str(derived["stats"]))
-check("C6 score 有四个维度的 center/scale",
-      set(derived["score"]) == {"tension_center", "tension_scale", "drive_center",
+check("C6 dim 有四个维度的 center/scale",
+      set(derived["dim"]) == {"tension_center", "tension_scale", "drive_center",
                                 "drive_scale", "space_center", "space_scale",
                                 "bright_center", "bright_scale"},
-      str(sorted(derived["score"])))
+      str(sorted(derived["dim"])))
 check("C7 label 阈值有六个键",
       set(derived["label"]) == {"density_high", "density_low", "tension_high",
                                 "tension_low", "centroid_high", "centroid_low"},
@@ -76,9 +76,9 @@ tmp = _Path(tempfile.mkdtemp())
 tp = cal.write_toml(derived, tmp / "w.toml", meta={"pieces": 2})
 loaded = wt.load(tp)
 check("C9 TOML 能被 load 覆盖",
-      loaded["score"]["drive_center"] == derived["score"]["drive_center"]
+      loaded["dim"]["drive_center"] == derived["dim"]["drive_center"]
       and loaded["label"]["density_high"] == derived["label"]["density_high"],
-      str(loaded["score"]["drive_center"]))
+      str(loaded["dim"]["drive_center"]))
 check("C10 未校准的段保持默认",
       loaded["segment"]["min_section_bars"] == wt.DEFAULTS["segment"]["min_section_bars"]
       and loaded["perturb"]["accent_z"] == wt.DEFAULTS["perturb"]["accent_z"],
@@ -88,7 +88,7 @@ check("C10 未校准的段保持默认",
 text = cal.report(derived, current=wt.load(), path=tmp / "r.md")
 check("C11 报告含分布与对比表",
       "## 1. 分布" in text and "## 2. 阈值" in text
-      and "score.drive_center" in text, text[:120])
+      and "dim.drive_center" in text, text[:120])
 check("C12 报告写出文件", (tmp / "r.md").exists())
 
 # ── 5) 校准改变标签（可解释）──────────────────────────

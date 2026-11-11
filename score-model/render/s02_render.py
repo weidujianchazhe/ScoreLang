@@ -10,7 +10,7 @@
 """
 from __future__ import annotations
 
-import s02_score
+import s02_dims
 import s02_segment
 import s02_weights as wt
 
@@ -30,7 +30,7 @@ def render(score, *, weights=None, title: str = "") -> str:
     """返回 SVG 文本。"""
     cfg = weights or wt.load()
     seg = s02_segment.segment(score, weights=cfg)
-    sc = s02_score.analyze_sections(score, seg["sections"], weights=cfg)
+    sc = s02_dims.analyze_sections(score, seg["sections"], weights=cfg)
     dims = {x["id"]: x for x in sc["sections"]}
     total = max(1, seg.get("bars") or 1)
     events = seg.get("perturb", {}).get("events", [])

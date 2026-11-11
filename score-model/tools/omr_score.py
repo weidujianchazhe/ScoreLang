@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""图片乐谱 → MS：Audiveris OMR（逐页）→ 合并 → .ms/.md/MIDI/WAV/PNG。
+"""图片乐谱 → MS：Audiveris OMR（逐页）→ 合并 → .md/.md/MIDI/WAV/PNG。
 
 用法：
     python tools/omr_score.py --root inbox/cloudmusic/cloudmusic --out inbox/omr_batch \
@@ -165,7 +165,7 @@ def main() -> int:
     errs = ms_validate.validate(doc)
     if errs:
         print("合并后校验失败（前 5 条）：", errs[:5])
-    ms_io.save(doc, out / f"{song_name}.ms")
+    ms_io.save(doc, out / f"{song_name}.md")
 
     try:
         import ms_md

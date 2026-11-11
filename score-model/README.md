@@ -91,7 +91,7 @@ ms/_core/   ms_model.py         dataclass + 常量（Pitch/Dynamics/PedalSegment
 | 想做 | 用什么 |
 |---|---|
 | **批量跑一批 / 周期积累** | `mscli flow batch <目录> --tag 2026-11-week1`（默认扫 `*.md`） |
-| **结构测量（不给分）** | `mscli s02 quality x.s02`（12 项测量值，无总分） |
+| **结构测量（不给分）** | `mscli s02 measure x.s02`（关系测量表 + 硬约束违反，无总分） |
 | **与参照集比较（分位）** | `mscli s02 compare x.md --batch ref-classical` |
 | **演奏能力覆盖（会不会用）** | `mscli s02 capability x.md --hints`；`mscli s02 instruments` |
 | 建骨架 + 索引 | `mscli s02 build x.md --time-base 500000 -o x.s02`；`mscli s02 index x.s02` |

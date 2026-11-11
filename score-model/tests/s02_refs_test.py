@@ -42,15 +42,15 @@ def make_ms(path, bars, per_bar, base=60):
 
 tmp = _Path(tempfile.mkdtemp())
 refroot = tmp / "refs"
-src1 = make_ms(tmp / "a.ms", 6, 4, 60)
-src2 = make_ms(tmp / "b.ms", 10, 8, 67)
+src1 = make_ms(tmp / "a.md", 6, 4, 60)
+src2 = make_ms(tmp / "b.md", 10, 8, 67)
 
 # ── 1) 登记 ───────────────────────────────────────────
 e1 = s02_refs.add(src1, title="甲", root=refroot)
 e2 = s02_refs.add(src2, title="乙", root=refroot)
 check("R1 登记返回事件数", e1["notes"] > 0 and e2["notes"] > e1["notes"],
       f"{e1['notes']} / {e2['notes']}")
-check("R2 文件已复制进库", (refroot / "a.ms").exists() and (refroot / "b.ms").exists())
+check("R2 文件已复制进库", (refroot / "a.md").exists() and (refroot / "b.md").exists())
 check("R3 manifest 可读", len(s02_refs.load_manifest(refroot)) == 2,
       str(s02_refs.load_manifest(refroot)))
 check("R4 manifest 是合法 TOML", (refroot / "manifest.toml").exists()

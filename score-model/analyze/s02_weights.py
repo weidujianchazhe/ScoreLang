@@ -40,35 +40,14 @@ DEFAULTS = {
         "density_slope": 0.5,        # 密度突变：相对上一节变化 ≥ 50%
         "tension_per_event": 0.10,   # L3→L4：每段扰动最多把紧张度抬高多少（按扰动比例饱和）
     },
-    "quality": {
-        # 2026-10-27 按 557 首参照曲目分布校准（全部连续化，避免饱和）
-        "structure_cv_lo": 0.30,     # 段落长度 CV：≤0.30 满分
-        "structure_cv_hi": 1.20,     # CV ≥1.20 记 0
-        "return_scale": 0.30,        # 首末段四维距离：0.30 记 0
-        "phrasing_min_bars": 4.0,    # 平均句长（小节）
-        "phrasing_max_bars": 24.0,
-        "register_scale": 10.0,      # 音区重心 std / 10 → 0..1
-        "variety_low": 0.15,         # 密度 CV 低于此判平
-        "variety_scale": 0.5,        # CV / 0.5 → 0..1
-        "counterpoint_center": 0.5,  # 反向占比理想中心
-        "counterpoint_scale": 0.30,  # 偏离 0.30 记 0
-        "harmonic_center": 0.045,    # 调外音比例理想中心
-        "harmonic_scale": 0.09,
-        "ending_offset": 0.05,       # 末段密度回落（+0.05 容差）
-        "ending_scale": 0.25,
-        "dynamics_scale": 0.6,       # 力度差 / 0.6
-        "arc_sd_scale": 0.06,        # 张力 std / 0.06
-        "arc_edge": 0.25,            # 峰值在两端时的分
-        "voice_stagger_min": 0.01,   # 同时结束判 0
-        "voice_stagger_lo": 0.02,    # 错落评分区间
-        "voice_stagger_hi": 0.35,
-        "voice_fade_scale": 2.0,
-        "voice_w_stagger": 0.5,
-        "voice_w_fade": 0.3,
-        "voice_w_hold": 0.2,
+    "relation": {
+        # 关系测量的口径（不是评分阈值）
+        "repeat_min_bars": 2,        # 逐音重复至少连续几小节才记一次"复读"
+        "layer_gap_limit": 12,       # 相邻音区层间隔超过此值 → 记一处断层
+        "pedal_gap_min_beats": 0.1,  # 抬脚到再踩短于此 → 会被链成一个长踏板
     },
-    "score": {
-        # 连续维度 = sigmoid((原始值 − center) / scale)
+    "dim": {
+        # 归一化坐标 = sigmoid((原始值 − center) / scale)；坐标是位置，不是分数
         "tension_center": 0.35,      # 纵向+跳进+调外的合成原始值
         "tension_scale": 0.15,
         "drive_center": 6.0,         # 密度（每小节音数）

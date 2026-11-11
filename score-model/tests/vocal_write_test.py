@@ -12,7 +12,7 @@
 
 生成成品（谱 + 声音）：
     python -B tests/vocal_write_test.py --emit
-      → pianomusic/inbox/vocal_10chars.ms
+      → pianomusic/inbox/vocal_10chars.md
       → pianomusic/inbox/vocal_10chars.wav
 """
 from __future__ import annotations
@@ -187,7 +187,7 @@ check("S31 每个音的起点都出声",
            for t in starts}))
 
 with tempfile.TemporaryDirectory() as td:
-    p = _Path(td) / "vocal_10chars.ms"
+    p = _Path(td) / "vocal_10chars.md"
     p.write_text(text, encoding="utf-8")
     again = ms_io.parse(p.read_text(encoding="utf-8"))
     check("S32 落盘再读回：同一文档", ms_io.dump(again) == text and len(again.segments) == 41)
@@ -198,7 +198,7 @@ with tempfile.TemporaryDirectory() as td:
 if "--emit" in _sys.argv:
     out_dir = ROOT.parent / "inbox"
     out_dir.mkdir(parents=True, exist_ok=True)
-    ms_path = out_dir / "vocal_10chars.ms"
+    ms_path = out_dir / "vocal_10chars.md"
     wav_path = out_dir / "vocal_10chars.wav"
     ms_path.write_text(text, encoding="utf-8")
     make_audio.write_wav(make_audio.render(back), wav_path)

@@ -23,7 +23,9 @@ SUITES = [
     "tests/ms_fix_test.py",
     "tests/export_check_test.py",
     "tests/release_test.py",
-    "tests/s02_quality_test.py",
+    "tests/s02_relation_test.py",
+    "tests/s02_measures_test.py",
+    "tests/s03_test.py",
     "tests/s02_sync_test.py",
 ]
 

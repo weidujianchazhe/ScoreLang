@@ -45,7 +45,7 @@ def call(base, path, method="GET", body=None):
 
 tmp = Path(tempfile.mkdtemp())
 (tmp / "samples").mkdir()
-shutil.copy(HERE / "fixtures" / "legacy" / "simple_melody.ms", tmp / "samples" / "simple_melody.ms")
+shutil.copy(HERE / "fixtures" / "legacy" / "simple_melody.md", tmp / "samples" / "simple_melody.md")
 
 httpd = srv.serve(tmp, port=0)
 port = httpd.server_address[1]
@@ -118,7 +118,7 @@ try:
 
     # ── 保存 ──
     st, body, _ = call(BASE, "/api/save", "POST", {})
-    saved = mj.loads((tmp / "samples" / "simple_melody.ms").read_text(encoding="utf-8"))
+    saved = mj.loads((tmp / "samples" / "simple_melody.md").read_text(encoding="utf-8"))
     check("S15 保存成功且落盘合法", st == 200 and ev.validate(saved) == [] and
           saved.events[0].dynamics.permille == 1500,
           str(ev.validate(saved))[:80])

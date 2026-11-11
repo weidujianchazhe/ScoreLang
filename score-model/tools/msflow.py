@@ -11,9 +11,9 @@
 可选：7. audio → `audio.wav`
 
 产物目录（工作区，不在引擎内）：
-    <workspace>/inbox/runs/<run_id>/   本次全部产物 + manifest.json
-    <workspace>/inbox/dataset.jsonl    学习数据集（一行一次 run：特征 + 评分）
-    <workspace>/inbox/models/          训练出来的模型
+    <workspace>/library/runs/<run_id>/   本次全部产物 + manifest.json
+    <workspace>/library/dataset.jsonl    学习数据集（一行一次 run：特征 + 评分）
+    <workspace>/library/models/          训练出来的模型
 
 `flow check` 校验一次 run 是否真的按协议走完（缺件/脏改都会报错）。
 """
@@ -39,7 +39,7 @@ import s02_index
 import s02_io
 import s02_probe
 import s02_report
-import s02_score
+import s02_dims
 import s02_segment
 import s02_fingering
 import s02_perturb
@@ -226,7 +226,7 @@ def run(piece_path, *, time_base_us: int = 500_000, work_root=None, audio: bool 
     (run_dir / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # 曲子本体归档：inbox/pieces/<stem>/source<原后缀>（第一次或内容变化时留一份）
+    # 曲子本体归档：library/pieces/<stem>/source<原后缀>（第一次或内容变化时留一份）
     if keep_source:
         pieces = lib / "pieces" / piece.stem
         pieces.mkdir(parents=True, exist_ok=True)
@@ -241,15 +241,15 @@ def run(piece_path, *, time_base_us: int = 500_000, work_root=None, audio: bool 
         manifest["source_copy"] = {"dir": str(pieces), "file": f"source{suffix}",
                                    "sha256": src_sha}
 
-    # 数据集追加（一次 run 一行；评分后由 taste rate 回填）
-    q = payload.get("quality") or {}
+    # 数据集追加（一次 run 一行；偏好评分由 taste rate 回填，S02 不产分）
+    m = payload.get("measures") or {}
     s02_taste.append_row(lib / "dataset.jsonl", {
         "run_id": run_id,
         "created": manifest["created"],
         "title": manifest["title"],
         "features": features,
-        "quality": {"metrics": q.get("metrics") or {},
-                    "coverage": q.get("coverage"), "confidence": q.get("confidence")},
+        "measures": {"violation_counts": m.get("violation_counts") or {},
+                     "coverage": m.get("coverage")},
         "overall": None,
         "dims": {},
         "ratings": [],
@@ -342,7 +342,7 @@ def batch(src_dir, *, pattern: str = "*.md", tag: str = "", work_root=None,
           time_base_us: int = 500_000, audio: bool = False) -> dict:
     """批量跑一个目录里的所有曲谱，并归档成一批（供"每周/每月统一学习"用）。
 
-    产物：inbox/batches/<tag>/index.json（本批 run 列表 + 汇总统计）
+    产物：library/batches/<tag>/index.json（本批 run 列表 + 汇总统计）
     """
     lib = Path(work_root) if work_root else LIBRARY
     import datetime as _dt
@@ -357,7 +357,7 @@ def batch(src_dir, *, pattern: str = "*.md", tag: str = "", work_root=None,
             results.append({"source": f.name, "run_id": r["run_id"],
                             "run_dir": r["run_dir"], "total_ms": r["total_ms"],
                             "coverage": None})
-            # 从数据集里把 quality 补进索引
+            # 从数据集里把 measures 覆盖度补进索引
             ds = lib / "dataset.jsonl"
             if ds.exists():
                 for line in ds.read_text(encoding="utf-8").splitlines():
@@ -365,7 +365,7 @@ def batch(src_dir, *, pattern: str = "*.md", tag: str = "", work_root=None,
                         continue
                     row = json.loads(line)
                     if row.get("run_id") == r["run_id"]:
-                        results[-1]["coverage"] = (row.get("quality") or {}).get("coverage")
+                        results[-1]["coverage"] = (row.get("measures") or {}).get("coverage")
                         break
         except Exception as e:  # noqa: BLE001
             failed.append({"source": f.name, "error": str(e)})

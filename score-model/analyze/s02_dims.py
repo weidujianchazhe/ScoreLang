@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""S02 连续打分与反权重。"""
+"""S02 归一化坐标与反解。
+
+四个坐标（紧张 / 推进 / 留白 / 明亮）是 0..1 的**位置**，不是分数：
+它们只用来把段落并排看（哪段更紧张、哪段更亮），不合成任何"质量分"。
+"""
 from __future__ import annotations
 
 import math
@@ -23,7 +27,7 @@ def _logit(p: float) -> float:
 
 
 def _cfg(weights=None) -> dict:
-    return (weights or wt.load())["score"]
+    return (weights or wt.load())["dim"]
 
 
 def _raw(score) -> dict:

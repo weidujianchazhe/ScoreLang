@@ -1,6 +1,6 @@
 ---
 name: score-model
-description: 钢琴乐谱的数学模型与工具链：用 .md 文档或 .py 脚本写 MS 乐谱模型，做校验、渲染、MIDI/WAV/PDF/MD 导出、S02 结构计算与 A 叔（卧式三角琴/Steinway 类）基线对照。Use when 用户说“写一首钢琴曲”“作曲”“写谱”“乐谱模型”“MS 模型”“.md 写谱”“S02 分析”“结构判定”“可弹性”“对照 A 叔/Animenz 基线”“渲染五线谱”“导出 MIDI/WAV/PDF”。Do NOT use for 直接写 ABC 作为主格式（ABC 仅可导入）、音频母带处理、非钢琴编制优先。
+description: 钢琴乐谱的数学模型与工具链：用 .md 文档或 .py 脚本写 MS 乐谱模型，做校验、渲染、MIDI/WAV/PDF/MD 导出、S02 结构计算与 A 叔（卧式三角琴/Steinway 类）基线对照、用 DiffSinger 把带词的主唱轨渲染成真人人声。Use when 用户说“写一首钢琴曲”“作曲”“写谱”“乐谱模型”“MS 模型”“.md 写谱”“S02 分析”“结构判定”“可弹性”“对照 A 叔/Animenz 基线”“渲染五线谱”“导出 MIDI/WAV/PDF”“写歌”“填词”“人声/演唱/唱一遍”“DiffSinger 渲染人声”。Do NOT use for 直接写 ABC 作为主格式（ABC 仅可导入）、音频母带处理、非钢琴编制优先。
 ---
 
 # ScoreLang · 技能入口
@@ -97,22 +97,46 @@ song.export_wav("x.wav")
 ## 5. S02 与基线
 
 ```bash
-python tools/s02_analyze.py --dir <含 .ms 的目录>
-python tools/baseline_compare.py --ms piece.ms
+python tools/s02_analyze.py --dir <含 .md 的目录>
+python tools/baseline_compare.py --doc piece.md
 ```
 
 - S02 可对**半成品**计算，但整体指标（structure/ending）要等写完再定；
-- 基线：`score-model/inbox/s02/animenz_baseline_v3.json`（5 首 A 叔参照）。
+- 基线（A 叔参照区间）**不在包内**：用 `python tools/animenz_baseline.py` 从参考曲目生成，
+  或用 `--baseline <你的基线.json>` 指向自己的基线。`baseline_compare.py` 找不到基线会直接报错。
 
-## 6. 边界
+## 6. 人声（DiffSinger，可选）
+
+曲谱「## 人声段」里写了歌词，就可以渲染成真人人声干声：
+
+```bash
+python tools/ds_render.py song.md -o out/song_vocal.wav
+```
+
+- 声库（DiffSinger 中文「绮萱」）、OpenUtau、nsf_hifigan 声码器是**外部依赖，不在包内**；
+  路径用 `--voicebank` / `--vocoder` 覆盖。
+- 三条最容易写错的（`tools/ds_render.py` 顶部有完整注释）：
+  **① 声母挂在上一个音符的尾巴上**，韵母才占满自己那格；
+  **② 时长由声库 dsdur 模型给**，再按音符栅格拉伸，不是自己分配的；
+  **③ 单位不能错**：pitch 喂 MIDI 半音（f0 才是 Hz）、velocity 是速度倍率不是力度、
+  variance 输出不做 sigmoid、SP 段 f0 必须是 0（否则静音会嗡）。
+- 验收用客观门禁，别只靠耳朵：Whisper 转写查可懂度（**测前必须裁掉前后静音**，
+  否则会吐「中文字幕 李宗盛」式幻觉）+ 自相关核对 f0 是否贴合目标音高。
+
+## 7. 边界
 
 - **不把 ABC 当写谱主路径**；ABC 只通过 `score-model/importers/abc2ms.py` 导入；
 - 模型/校验/S02 分层不要混：换算只在写谱层做，计算只吃数值。
 
-## 7. 参考
+## 8. 参考
 
 - 模型权威：`score-model/docs/spec/数学乐谱规范.md`
 - 演奏/记谱：`score-model/docs/spec/演奏与记谱.md`
-- S02：`score-model/docs/spec/S02手册.md`
+- S02（关系测量层，**不给分**）：`score-model/docs/spec/S02手册.md`
+- S03（翻译层，**已实现**）：`score-model/docs/spec/S03语义层设计.md`
+  —— 不做"语义标签"，做**承诺账本**：一首曲子的意思 = 它在谱面上开了哪些欠条、兑现了哪些。
+  产物四件：`themes`（主题档案）/ `ledger`（账本）/ `gaps`（缺口 + 三种改法）/ `reading.md`（整篇读解）。
+  用法：`python tools/mscli.py s03 translate <曲谱>.md --time-base 500000`
+  改曲子的依据在 `gaps`：每条带「保守 / 中等 / 激进」三种改法，数字来自这张谱。
 - 边界契约：`score-model/docs/spec/边界与契约.md`
 - API/工具：`score-model/docs/spec/API与工具.md`

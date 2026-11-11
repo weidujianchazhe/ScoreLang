@@ -4,7 +4,7 @@
 目录约定（默认 `score-model/references/`）：
     references/
       manifest.toml            # 每首曲子的登记（文件、标题、加入日期）
-      *.ms                     # 参照曲目本身
+      *.md                     # 参照曲目本身
       weights.latest.toml      # 当前最新校准结果
       weights.YYYYMMDD-NNN.toml# 兼容版本（不覆盖）
       calibration_log.md       # 每次校准一行：样本数 / 阈值 / 留一法漂移 / 判断
@@ -116,7 +116,7 @@ def calibrate(*, root=None, time_base_us: int = 500_000, today: str | None = Non
     out.mkdir(parents=True, exist_ok=True)
     names, scores = _load_scores(root, time_base_us)
     if not scores:
-        raise ValueError("references/ 里还没有登记任何曲子，先 s02 refs --add <file.ms>")
+        raise ValueError("references/ 里还没有登记任何曲子，先 s02 refs --add <file.md>")
     derived = cal.derive(cal.collect(scores))
     today = today or _dt.date.today().strftime("%Y%m%d")
 
@@ -166,7 +166,7 @@ def calibrate(*, root=None, time_base_us: int = 500_000, today: str | None = Non
     cal.report(derived, current=wt.load(), path=report)
     return {
         "pieces": len(scores), "samples": derived["stats"]["samples"],
-        "label": derived["label"], "score": derived["score"],
+        "label": derived["label"], "dim": derived["dim"],
         "loo": loo, "loo_max_drift": {"density": round(max_drift_d, 3),
                                       "tension": round(max_drift_t, 4),
                                       "density_rel": round(rel_d, 3)},

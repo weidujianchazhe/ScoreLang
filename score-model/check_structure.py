@@ -49,9 +49,15 @@ for p in sorted(HERE.rglob("*.md")):
         continue
     if len(rel.parts) == 1 and p.name in ROOT_MD_ALLOWED:
         continue
-    # samples/ 是写作样例（资产，就是给人抄的 .md），不是游离文档
-    if rel.parts[0] == "samples" and p.suffix.lower() == ".md":
+    # samples/ 与 fixtures/ 放的是曲谱文档本身（资产），不是游离的说明文档
+    if rel.parts[0] in ("samples", "fixtures"):
         continue
+    # 曲谱文档（首行是模型标题）是数据，不是文档，放在哪都行
+    try:
+        if p.read_text(encoding="utf-8", errors="ignore").lstrip().startswith("# MS 乐谱模型"):
+            continue
+    except OSError:
+        pass
     bad(f"文档在 docs/ 之外：{rel}")
 ok("docs/ 之外无游离文档")
 

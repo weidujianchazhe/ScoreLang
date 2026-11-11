@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory() as td:
     ok = rc == 0
     if ok:
         try:
-            ok = "quality" in json.loads(out[out.find("{"):])
+            ok = "measures" in json.loads(out[out.find("{"):])
         except Exception:  # noqa: BLE001
             ok = False
     check("S13 report --json", ok, out[:80])

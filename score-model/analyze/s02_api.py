@@ -7,7 +7,7 @@ from pathlib import Path
 import s02_index
 import s02_io
 import s02_probe
-import s02_score
+import s02_dims
 import s02_segment
 import s02_weights as wt
 
@@ -136,7 +136,7 @@ def build_payload(score, *, index_con=None, weights=None, with_notes: bool = Fal
 
     cfg = weights if isinstance(weights, dict) else wt.load(weights)
     seg = s02_segment.segment(score, weights=cfg)
-    sc = s02_score.analyze_sections(score, seg["sections"], weights=cfg)
+    sc = s02_dims.analyze_sections(score, seg["sections"], weights=cfg)
     pr = s02_probe.analyze(score)
     dims = {x["id"]: x for x in sc["sections"]}
 
@@ -148,7 +148,7 @@ def build_payload(score, *, index_con=None, weights=None, with_notes: bool = Fal
             "label": x["label"], "why": x["why"], "notes": x["notes"],
             "perturb": x.get("perturb", 0), "tension_adj": x.get("tension_adj"),
             "features": x["features"], "repeat": x["repeat"],
-            "dims": {k: d.get(k) for k in s02_score.DIMS},
+            "dims": {k: d.get(k) for k in s02_dims.DIMS},
         })
 
     out = {
@@ -186,10 +186,13 @@ def build_payload(score, *, index_con=None, weights=None, with_notes: bool = Fal
         out["stats"] = {}
 
     try:
-        import s02_quality
-        out["quality"] = s02_quality.analyze(out, weights=cfg)
+        import s02_measures
+        out["measures"] = s02_measures.describe(
+            score, sections=seg["sections"], phrases=seg["phrases"],
+            provisional_tags=[s.get("label") for s in sections],
+            weights=cfg)
     except Exception as e:  # noqa: BLE001
-        out["quality"] = {"error": str(e)}
+        out["measures"] = {"error": str(e)}
 
     if with_notes:
         out["notes"] = [{"id": n.id, "onset": n.onset, "duration": n.duration,

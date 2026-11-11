@@ -18,10 +18,21 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "inbox" / "s02"
 
 FIELDS = [
-    # 质量指标
-    "counterpoint", "dynamics", "ending", "ending_voices", "harmonic",
-    "phrasing", "playability", "register", "return", "structure", "variety",
+    # 关系测量（S02 改造后：只有数值，没有分数）
+    "density_mean", "density_cv", "verbatim_bar_ratio", "max_verbatim_bars",
+    "theme_statements", "voice_count_mean", "polyphony_max", "top_line_share",
+    "layer_count", "register_gap_count", "onset_gap_median", "syncopation_ratio",
+    "section_length_cv", "tension_peak_at", "ending_stagger",
 ]
+
+
+def _fact(facts, *path):
+    cur = facts
+    for k in path:
+        if not isinstance(cur, dict):
+            return None
+        cur = cur.get(k)
+    return cur
 
 
 def _percentile(vals, p):
@@ -44,10 +55,26 @@ def _rank(vals, v):
 def collect(path: Path) -> dict:
     d = json.loads(path.read_text(encoding="utf-8"))
     notes = max(1, int((d.get("summary") or {}).get("notes") or 1))
-    m = (d.get("quality") or {}).get("metrics") or {}
-    meas = (d.get("quality") or {}).get("measurements") or {}
-    out = {k: m.get(k) for k in FIELDS}
-    td = (meas.get("technique_density") or {}).get("per_note")
+    meas = d.get("measures") or {}
+    facts = meas.get("facts") or {}
+    out = {
+        "density_mean": _fact(facts, "density", "mean"),
+        "density_cv": _fact(facts, "density", "cv"),
+        "verbatim_bar_ratio": _fact(facts, "repetition", "verbatim_bar_ratio"),
+        "max_verbatim_bars": _fact(facts, "repetition", "max_verbatim_bars"),
+        "theme_statements": _fact(facts, "repetition", "theme_statements"),
+        "voice_count_mean": _fact(facts, "texture", "voice_count_mean"),
+        "polyphony_max": _fact(facts, "texture", "polyphony_max"),
+        "top_line_share": _fact(facts, "texture", "top_line_share"),
+        "layer_count": _fact(facts, "register", "layer_count"),
+        "register_gap_count": _fact(facts, "register", "gap_count"),
+        "onset_gap_median": _fact(facts, "rhythm", "onset_gap_median"),
+        "syncopation_ratio": _fact(facts, "rhythm", "syncopation_ratio"),
+        "section_length_cv": _fact(facts, "sections", "length_cv"),
+        "tension_peak_at": _fact(facts, "sections", "tension_peak_at"),
+        "ending_stagger": _fact(facts, "ending", "stagger_ratio"),
+    }
+    td = _fact(facts, "performance", "actions_per_note")
     out["technique_density"] = td
     out["motif_cover"] = d.get("motif_note_coverage")
     out["motifs_per_1000"] = round(len(d.get("motifs") or []) / notes * 1000, 3)

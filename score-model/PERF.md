@@ -27,8 +27,8 @@
 ```
     事件数     JSON字节        validate      json_dumps      json_loads render_pianoroll   render_staff2   render_jianpu     midi_export    audio_params          to_s02
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------
-   1000      79610           5.3ms          12.3ms          20.5ms           6.0ms          11.7ms           9.2ms          17.5ms           2.5ms           9.6ms
-   5000     401612          18.2ms          76.8ms         145.6ms          21.3ms          58.9ms          36.4ms          81.7ms           6.9ms          55.6ms
+   1000      79610           4.8ms          14.0ms          24.6ms           4.2ms           8.3ms           4.9ms          11.4ms           1.9ms           8.3ms
+   5000     401612          23.0ms          55.1ms         106.1ms          22.4ms          52.0ms          40.4ms          54.8ms           9.9ms          36.2ms
 ```
 
 ## 结论

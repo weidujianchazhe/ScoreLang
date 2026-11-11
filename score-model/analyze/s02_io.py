@@ -4,7 +4,7 @@
 设计口径见 `docs/spec/S02认知引擎设计备忘.md`：
   · 只存**结论**（谁、在哪、属于什么），不存关系推导；
   · 可 diff、可 grep、可往返（`dump(parse(x)) == x`）；
-  · 与 `.ms` 同词法：空格分列、`#` 注释、`-` 表示缺省。
+  · 与行式档案同词法：空格分列、`#` 注释、`-` 表示缺省。
 
 块顺序（固定）：头 → instruments → notes → rests → pedals → actions → curves → segments
              → ties / tuplets / articulations / words（空块整块不写）。

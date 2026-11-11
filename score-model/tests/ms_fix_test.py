@@ -53,7 +53,7 @@ if fixed.get("pedals"):
     check("A7 踏板间隙已留", gap >= 0.2, f"gap={gap}")
 else:
     check("A7 踏板间隙已留", True, "自动踏板")
-check("A8 前后指标都有", bool(res["before"].get("metrics")) and bool(res["after"].get("metrics")))
+check("A8 前后测量都有", bool(res["before"].get("facts")) and bool(res["after"].get("facts")))
 check("A9 复核标记存在", "verified" in res, str(res.get("verified")))
 
 # B dry-run：只建议不修改

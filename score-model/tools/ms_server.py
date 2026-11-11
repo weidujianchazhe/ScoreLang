@@ -43,7 +43,7 @@ class Session:
         self.stack: "un.UndoStack | None" = None
 
     def open(self, name: str) -> dict:
-        p = (self.root / "samples" / f"{name}.ms").resolve()
+        p = (self.root / "samples" / f"{name}.md").resolve()
         if self.root.resolve() not in p.parents:
             raise ValueError("路径越界")
         doc = mj.loads(p.read_text(encoding="utf-8"))
@@ -104,8 +104,8 @@ def make_handler(root: Path, session: Session):
                 self._send(200, HTML.encode("utf-8"), "text/html; charset=utf-8")
                 return
             if u.path == "/api/samples":
-                names = sorted(p.name.replace(".ms", "")
-                               for p in (root / "samples").glob("*.ms"))
+                names = sorted(p.name.replace(".md", "")
+                               for p in (root / "samples").glob("*.md"))
                 self._json({"samples": names})
                 return
             if u.path == "/api/doc":

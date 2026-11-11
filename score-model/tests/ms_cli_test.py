@@ -40,20 +40,20 @@ def run(*args):
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
-sample = str(SAMPLES / "simple_melody.ms")
+sample = str(SAMPLES / "simple_melody.md")
 
 # ── validate ────────────────────────────────────────────────
 code, out = run("validate", sample)
 check("C1 validate 合法文件 → 0", code == 0 and "合法" in out, out[:60])
 
 with tempfile.TemporaryDirectory() as td:
-    bad = Path(td) / "bad.ms"
-    bad.write_text(sample and (SAMPLES / "simple_melody.ms").read_text(encoding="utf-8")
-                   .replace("ms 1", "ms 9", 1), encoding="utf-8")
+    bad = Path(td) / "bad.md"
+    bad.write_text(sample and (SAMPLES / "simple_melody.md").read_text(encoding="utf-8")
+                   .replace("ms: 1", "ms: 9", 1), encoding="utf-8")
     code, out = run("validate", str(bad))
     check("C2 validate 坏文件 → 1 且报版本", code == 1 and "版本" in out, out[:80])
 
-    code, out = run("validate", str(Path(td) / "nope.ms"))
+    code, out = run("validate", str(Path(td) / "nope.md"))
     check("C3 文件不存在 → 报错退出", code != 0 and "不存在" in out, out[:60])
 
 # ── info ────────────────────────────────────────────────────

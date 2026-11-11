@@ -83,7 +83,7 @@
 | `importers/ms_import.py` | MusicXML → MS（事件模型）导入器（2026-10-19） |
 | `importers/ms_import_midi.py` | MIDI → MS（事件模型）导入器（2026-10-19） |
 | `importers/abc_parse.py` | ABC 谱面解析库 —— 适配 pattern_assembler 产出的 ABC 格式 |
-| `importers/abc2ms.py` | ABC → `.ms` 导入桥（ScoreLang 引擎产出物 → score-mode |
+| `importers/abc2ms.py` | ABC → `.md` 导入桥（ScoreLang 引擎产出物 → score-mode |
 
 ## 测试（tests/）
 

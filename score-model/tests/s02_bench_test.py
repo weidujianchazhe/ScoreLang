@@ -32,14 +32,14 @@ check("P3 时间非负", all(v >= 0 for k, v in row.items() if k != "notes"),
       str({k: v for k, v in row.items() if k != "notes"}))
 check("P4 有增量数字", "index_incremental" in row, str(sorted(row)))
 
-md = s02_bench.to_markdown([{**row, "file": "x.ms"}])
+md = s02_bench.to_markdown([{**row, "file": "x.md"}])
 check("P5 markdown 有表头与数据行",
-      "| 曲目 |" in md and "| x.ms |" in md, md.splitlines()[2][:60])
+      "| 曲目 |" in md and "| x.md |" in md, md.splitlines()[2][:60])
 
 tmp = _Path(tempfile.mkdtemp())
-rows = [{"file": "a.ms", "notes": 10, "project": 0.1}]
+rows = [{"file": "a.md", "notes": 10, "project": 0.1}]
 (t2 := s02_bench.to_markdown(rows))
-check("P6 缺列用 - 占位", "| a.ms | 10 | 0.1 | - |" in t2, t2.splitlines()[2])
+check("P6 缺列用 - 占位", "| a.md | 10 | 0.1 | - |" in t2, t2.splitlines()[2])
 
 fail = [r for r in R if not r[1]]
 for name, ok_, detail in R:

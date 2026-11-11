@@ -83,12 +83,7 @@ class Song:
 
     # 保存（内部工程区）
     def save_md(self, path) -> str:
-        """保存为标签式 Markdown 作者文档。"""
-        import ms_md
-        return ms_md.save(self._doc, path)
-
-    def save_ms(self, path) -> str:
-        """保存为 .ms 线格式（内部）。"""
+        """保存为 Markdown 曲谱文档。"""
         import ms_io
         return str(ms_io.save(self._doc, path))
 

@@ -90,9 +90,9 @@ def _ending(spec, report):
     insts = spec.get("instruments") or []
     if len(insts) < 2 or not notes:
         return out
-    q = (report.get("quality") or {}).get("metrics") or {}
-    ve = q.get("ending_voices")
-    if not isinstance(ve, (int, float)) or ve >= 0.35:
+    facts = ((report.get("measures") or {}).get("facts") or {})
+    ve = (facts.get("ending") or {}).get("stagger_ratio")
+    if not isinstance(ve, (int, float)) or ve >= 0.02:
         return out
     last = {}
     for n in notes:
@@ -108,9 +108,9 @@ def _ending(spec, report):
         "ending_voices", "medium",
         _where(spec, min(last.values()), inst=order[0][0]),
         f"多编制收束：各声部结束时间差 {round(spread * 100, 1)}% 曲长"
-        f"（ending_voices {ve}，偏低）",
+        f"（错落 {ve:.1%}，小于 2%）",
         "让低音先收、旋律后收，或末音渐弱（不自动改，由 AI 选）",
-        "改后运行 `mscli ms report task.json --json`：ending_voices ≥ 0.35"))
+        "改后运行 `mscli ms report task.json --json`：ending.stagger_ratio ≥ 0.02"))
     return out
 
 

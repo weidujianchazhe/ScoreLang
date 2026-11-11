@@ -40,7 +40,7 @@ OPTS_GRAND = ro.RenderOptions(meter=(4, 4), time_base_us=500_000, clef="grand")
 
 
 def _load(name):
-    return mj.loads((SAMPLES / f"{name}.ms").read_text(encoding="utf-8"))
+    return mj.loads((SAMPLES / f"{name}.md").read_text(encoding="utf-8"))
 
 
 CASES = [
