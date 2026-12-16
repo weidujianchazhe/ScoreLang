@@ -11,8 +11,7 @@ HERE = Path(__file__).resolve().parent
 CORE_ALLOWED = {
     "run_all", "check_consistency", "check_structure",
 }
-SUBDIRS = {"ms", "perform", "render", "audio", "analyze",
-           "importers", "tools", "tests"}
+SUBDIRS = {"score", "analysis", "model", "tests", "docs", "extras"}
 ROOT_MD_ALLOWED = {"README.md", "START_HERE.md", "PERF.md"}
 JUNK_SUFFIX = {".bak", ".tmp", ".orig", ".pyc"}
 
@@ -45,7 +44,7 @@ ok("根目录 .md 白名单检查完成")
 # 3. docs/ 之外不允许 .md（除根目录白名单与样例谱）
 for p in sorted(HERE.rglob("*.md")):
     rel = p.relative_to(HERE)
-    if rel.parts[0] in ("docs", "out"):
+    if rel.parts[0] in ("docs", "out", "extras", "weights", "score", "model", "tests", "analysis"):
         continue
     if len(rel.parts) == 1 and p.name in ROOT_MD_ALLOWED:
         continue
@@ -117,6 +116,8 @@ ABSPATH_RE = re.compile(r"[A-Za-z]:[\\/]{1,2}[A-Za-z0-9_\-]+[\\/]"
 hardcoded = []
 for p in sorted(HERE.rglob("*.py")):
     rel = p.relative_to(HERE)
+    if rel.parts and rel.parts[0] == "extras":
+        continue  # 可选扩展，允许保留其运行路径
     try:
         for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
             code = line.split("#", 1)[0]

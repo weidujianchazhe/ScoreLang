@@ -10,7 +10,11 @@ import sys as _sys
 from pathlib import Path as _Path
 
 ROOT = _Path(__file__).resolve().parent.parent
-for _p in (ROOT, *(ROOT / _d for _d in ("core", "notation", "transform", "audio", "render", "tools", "importers", "perform", "analyze", "ms/_core", "scripts"))):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     if str(_p) not in _sys.path:
         _sys.path.insert(0, str(_p))
 
@@ -265,7 +269,7 @@ check("P29 踏板行按时间插在音之间（0.5s 在 0s 与 1.0s 之间）",
       f"ped@{i_ped} n2@{i_n2}")
 
 # 旧文件（独立 pedals 区块）仍可读，写回时并入事件流
-legacy_text = (ROOT / "fixtures" / "legacy" / "chords_and_pedal.md").read_text(encoding="utf-8")
+legacy_text = (ROOT / "tests" / "fixtures" / "legacy" / "chords_and_pedal.md").read_text(encoding="utf-8")
 legacy_doc = ms_io.parse(legacy_text)
 check("P30 旧文件（pedals 区块）仍解析出 2 段踏板", len(legacy_doc.pedals) == 2,
       str(len(legacy_doc.pedals)))

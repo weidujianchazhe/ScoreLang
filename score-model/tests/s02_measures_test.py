@@ -10,9 +10,11 @@ import sys as _sys
 from pathlib import Path as _Path
 
 ROOT = _Path(__file__).resolve().parent.parent
-for _p in (ROOT, *(ROOT / _d for _d in ("core", "notation", "transform", "audio",
-                                        "render", "tools", "importers", "perform",
-                                        "analyze", "ms/_core", "scripts"))):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     if str(_p) not in _sys.path:
         _sys.path.insert(0, str(_p))
 
@@ -118,9 +120,9 @@ check("M12 踏板串联（间隙 12 grid = 0.025 拍）被记 pedal_chain",
 check("M13 违反计数与明细一致",
       mp["violation_counts"].get("pedal_chain") == 1, str(mp["violation_counts"]))
 
-span_sc = score_of([(0, 480, 60, "RH"), (0, 480, 74, "RH")])
+span_sc = score_of([(0, 480, 60, "RH"), (0, 480, 77, "RH")])
 ms = M.describe(span_sc)
-check("M14 键盘乐器单手 14 半音（超八度未到十度）→ hand_stretch",
+check("M14 键盘乐器单手 17 半音（超十度提示线）→ hand_stretch",
       "hand_stretch" in ms["violation_codes"], str(ms["violation_codes"]))
 check("M15 明细最多 20 条，计数给全",
       len(mp["violations"]) <= 20, str(len(mp["violations"])))

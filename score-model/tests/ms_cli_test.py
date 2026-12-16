@@ -5,7 +5,11 @@ from __future__ import annotations
 import sys as _sys
 from pathlib import Path as _Path
 ROOT = _Path(__file__).resolve().parent.parent
-for _p in (ROOT, *(ROOT / _d for _d in ("core", "notation", "transform", "audio", "render", "tools", "importers", "perform", "analyze", "ms/_core", "scripts"))):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     if str(_p) not in _sys.path:
         _sys.path.insert(0, str(_p))
 
@@ -16,7 +20,7 @@ import tempfile
 from pathlib import Path
 
 HERE = ROOT
-SAMPLES = HERE / "fixtures" / "legacy"
+SAMPLES = HERE / "tests" / "fixtures" / "legacy"
 results = []
 
 
@@ -24,7 +28,7 @@ def check(name, cond, detail=""):
     results.append((name, bool(cond), detail))
 
 
-TOOL = ROOT / "tools" / "render_svg.py"      # 引擎内自带，工程可整体搬走
+TOOL = ROOT / "score" / "tools" / "render_svg.py"      # 引擎内自带，工程可整体搬走
 
 
 def run_tool(*a):
@@ -35,7 +39,7 @@ def run_tool(*a):
 
 def run(*args):
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
-    p = subprocess.run([sys.executable, "-B", "tools/mscli.py", *args], cwd=str(HERE),
+    p = subprocess.run([sys.executable, "-B", "score/tools/mscli.py", *args], cwd=str(HERE),
                        capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 

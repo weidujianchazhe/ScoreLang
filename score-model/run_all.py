@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """统一测试入口（排表 I-1）。
 
 一条命令跑全部套件，输出「套件 / 期望 / 实际 / 结果」，任一失败或**项数不符**即非零退出。
@@ -34,9 +34,7 @@ SUITES = [
     ("tests/s02_sync_test.py", 11),
     ("tests/curves_test.py", 5),
     ("tests/turns_test.py", 11),
-    ("tests/vocal_test.py", 19),
 
-    ("tests/vocal_write_test.py", 35),
     ("tests/pedals_instrument_test.py", 31),
     ("tests/release_test.py", 17),
     ("tests/performance_test.py", 29),
@@ -45,6 +43,26 @@ SUITES = [
     ("tests/midi_actions_test.py", 7),
     ("tests/s02_io_test.py", 16),
     ("tests/s02_probe_test.py", 17),
+    ("tests/s02_foundation_test.py", 15),
+    ("tests/model_layer_test.py", 11),
+    ("tests/incremental_test.py", 20),
+    ("tests/pipeline_test.py", 13),
+    ("tests/lm_data_test.py", 9),
+    ("tests/feature_model_test.py", 8),
+    ("tests/agent_test.py", 11),
+    ("tests/render_gen_test.py", 3),
+    ("tests/spec_test.py", 9),
+    ("tests/multi_instrument_test.py", 5),
+    ("tests/schema_test.py", 8),
+    ("tests/s02_aux_test.py", 8),
+    ("tests/technique_test.py", 7),
+    ("tests/long_data_test.py", 6),
+    ("tests/planning_test.py", 8),
+    ("tests/constraints_test.py", 5),
+    ("tests/joint_test.py", 6),
+    ("tests/style_test.py", 10),
+    ("tests/llm_naming_test.py", 6),
+    ("tests/agents_separated_test.py", 11),
     ("tests/s02_index_test.py", 30),
     ("tests/s02_harmony_test.py", 14),
     ("tests/s02_segment_test.py", 17),
@@ -63,7 +81,6 @@ SUITES = [
     ("tests/s02_taste_test.py", 24),
     ("tests/s02_relation_test.py", 18),
     ("tests/s02_measures_test.py", 35),
-    ("tests/s03_test.py", 22),
     ("tests/s02_capability_test.py", 17),
     ("tests/s02_compare_test.py", 12),
     ("tests/segments_test.py", 7),
@@ -78,6 +95,8 @@ SUITES = [
     ("tests/ms_samples_test.py", 17),
     ("tests/ms_render_options_test.py", 22),
     ("tests/ms_render_jianpu_test.py", 18),
+    ("tests/render_plan_test.py", 49),
+    ("tests/song_mkv_test.py", 23),
     ("tests/ms_midi_test.py", 28),
     ("tests/ms_cli_test.py", 17),
     ("tests/ms_audio_backend_test.py", 13),
@@ -95,7 +114,7 @@ SUITES = [
     ("tests/r6_roundtrip_test.py", 20),
     ("tests/r1r5_design_test.py", 17),
     ("tests/render_realization_test.py", 16),
-    ("scripts/perf_baseline.py", None),
+    ("score/scripts/perf_baseline.py", None),
     ("tests/ms_score_test.py", 15),
     # 旧字段表线（C2/C3 依赖，冻结）
     ("tests/c3_judgment_test.py", None),

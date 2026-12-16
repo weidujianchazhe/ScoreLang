@@ -1,0 +1,10 @@
+{
+ "agent": "A",
+ "status": "skeleton",
+ "trained": false,
+ "weights": "weights/perf_model.safetensors",
+ "config": "weights/perf_model.config.json",
+ "generator": "generator/perf_model.safetensors",
+ "critic": "weights/critic.safetensors",
+ "critic_view": "A"
+}

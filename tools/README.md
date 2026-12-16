@@ -5,12 +5,95 @@
 
 ## 有什么
 
+**推荐入口是 `render_plan.py`**：它读曲谱、出「要听见什么」的计划与作业单、
+告诉你每轨该用哪个渲染器（或为什么没有）。下面其余脚本是它调用的执行件。
+
 | 脚本 | 输入 | 输出 | 说明 |
 |---|---|---|---|
-| `midi_to_wav.py` | `.mid` 或目录 | `*_concert.wav` | FluidSynth 离线渲染 + 温暖 EQ + 轻饱和 + 真峰值归一化；**只出 WAV** |
+| `render_plan.py` | 曲谱 `.md` | `.renderplan.json` / `.renderjob.json` / `.render-report.md` | **总入口**：出渲染计划 + 匹配渲染器 + 自检；有阻塞返回码 2 |
+| `midi_to_wav.py` | `.mid` 或目录 | `*_concert.wav` | FluidSynth/sfizz 离线渲染 + 温暖 EQ + 轻饱和 + 真峰值归一化；**只出 WAV** |
 | `ds_render.py` | 曲谱 `.md`（含「## 人声段」歌词） | 人声 `*.wav` | DiffSinger（OpenUtau 口径）中文歌声渲染；见下方「人声渲染」 |
+| `vocal_guide_midi.py` | 曲谱 `.md` | 声乐引导 `.mid` | Format 1，歌词写 **FF05 Lyric** → 拖进 Synthesizer V / 人声编辑器 |
+| `sing_render.py` | 曲谱 `.md`（+ ACV 采样库索引） | 人声 `wav` + `singplan.json` | **自研后端**：按段合成/拼接，唯一能兑现韵尾时间；`--backend acv` 换真人采样 |
+| `song_mkv.py` | 伴奏 `wav` + 人声 `wav` + 曲谱 | `.mkv` + `.mix.wav` / `.srt` | 多音轨封装（混音/伴奏/人声 + 字幕），统一母带增益 |
+| MP3 编码 | `*.wav` | `*.mp3` | `lameenc` 192 kbps CBR（≈5 MB / 3.5 分钟）；见下方「MP3 交付」 |
+
+## 先出计划（render_plan.py）
+
+```powershell
+# 出计划 + 作业单 + 人可读报告
+python tools\render_plan.py song.md --out inbox\song --explain
+
+# 直通纯器乐：出计划并顺手导 MIDI
+python tools\render_plan.py song.md --out inbox\song --emit-midi --bpm 88
+
+# 看这台机器装了哪些渲染器
+python tools\render_plan.py --list-renderers
+
+# 严格模式：任何能力缺失都阻塞（默认 balanced：只阻塞结构性的）
+python tools\render_plan.py song.md --out inbox\song --policy strict
+```
+
+计划里每个需求都带严重度：`structural`（兑现不了就不是这首曲子）/ `audible`
+（踏板、力度弧、音头）/ `cosmetic`（明暗、激励、声调微差）。
+`balanced` 只让 `structural` 阻塞，其余降级并留痕——这样换引擎不会悄悄改掉音乐。
+
+## 多音轨封装（song_mkv.py）
+
+```powershell
+# 最简：两条 wav 直接封
+python tools\song_mkv.py -i inbox\song\inst.wav -v inbox\song\vocal.wav -o inbox\song\song.mkv
+
+# 带曲谱 → 自动生成 SRT 歌词 + 按谱面做 ducking
+python tools\song_mkv.py -i inbox\song\inst.wav -v inbox\song\vocal.wav ^
+    --score song.md -o inbox\song\song.mkv --lyrics-srt --duck 3 --lufs -14
+
+# 人声有起播偏移（比如 ds_render 没加 --align-zero）就显式给
+python tools\song_mkv.py -i inst.wav -v vocal.wav -o song.mkv --vocal-offset-ms -500
+```
+
+约定：**轨 1 混音 / 轨 2 伴奏 / 轨 3 人声**，三条音轨共用同一母带增益——
+播放器切轨不该忽大忽小。人声电平按「有声帧 RMS」自动匹配（峰值限 0.85），
+偏移优先级是**命令行 > `<vocal>.json` 清单 > 0**。
+
+### 声乐引导 MIDI（vocal_guide_midi.py）
+
+给 Synthesizer V 这类「导入 MIDI 唱」的编辑器用。**只认 FF05 Lyric**（FF01 Text 不显示歌词）：
+
+```powershell
+python tools\vocal_guide_midi.py song.md -o inbox\song\vocal_guide.mid --bpm 88
+python tools\vocal_guide_midi.py song.md -o inbox\song\v.mid --with-accompaniment --lyrics lyrics.txt
+```
+
+- 拖腔写 `-`，英文多音节写 `+`；规则来自 Synthesizer V 的 MIDI 交换约定。
+- **单轨不能有叠音**：重叠会自动截到下一音起点并告警。
+- 只有「文本是前音节后缀」才判拖腔——旧数据里整首歌共用一个 binding，
+  按 binding 一律写 `-` 会让整首歌词只剩第一个字（踩过）。
+
+## MP3 交付（用户明确要「压缩版」时）
+
+默认仍交 WAV（无损、可复现）。**用户明确要求发压缩音频时**再出 MP3：
+
+```powershell
+pip install lameenc
+python -c "import numpy as np,soundfile as sf,lameenc;d,sr=sf.read('x.wav',dtype='float32',always_2d=True);\
+p=(np.clip(d,-1,1)*32767).astype('<i2');e=lameenc.Encoder();e.set_bit_rate(192);e.set_in_sample_rate(sr);\
+e.set_channels(2);e.set_quality(2);e.silence();o=bytearray();\
+[o.extend(e.encode(p[i:i+1152*64].tobytes())) for i in range(0,len(p),1152*64)];\
+o.extend(e.flush());open('x.mp3','wb').write(bytes(o))"
+```
+
+要点：
+- **不要用 libsndfile 写 MP3**：本机 libsndfile 的 MP3 编码固定只有 **33 kbps**，高频被砍光。
+- 交付前必查**真峰值**（不是 sample peak）。用 **FFT 4x 过采样**分块估计，
+  整曲一次性 4x FFT 会爆内存（9.2M 样本 ×4）。
+- 提亮/高通用**线性相位 FIR 频率采样法**设计，别直接频域相乘（会变成时变滤波），
+  也不要用一阶 RC 级联冒充低通（我写错过一次：`(jω0/(ω+jω0))` 是**低通**不是高通）。
 
 ## 用法
+
+> **产出写哪儿**：示例里是 `inbox\<曲名>\`。工程区（`ScoreLang/`）不放 `out/`，
+> 散落的 `wav`/`mp3`/`flac` 会被 `score-model/check_structure.py` 判失败。
 
 ```powershell
 # 单文件
@@ -28,7 +111,7 @@ python midi_to_wav.py out\midi\ -o out\album_concert.wav --eq-warm --saturate
 | sfizz 1.2.3 | `F:\output\tools\sfizz\bin\Release\sfizz_render.exe` | ✅（等 SFZ 音色） |
 | MuseScore_General.sf3 | `F:\output\tools\soundfonts\MuseScore_General.sf3` | ✅ 可用 |
 | **Arachno SoundFont 1.0**（148 MB） | `F:\output\tools\soundfonts\arachno\` | ✅ **GM 首选**（免费使用；再分发/商用查官网许可） |
-| FluidR3 GM2-2.SF2 | `F:\output\tools\soundfonts\fluid\FluidR3 GM2-2.SF2` | ✅ 可用 |
+| FluidR3 GM2.SF2 | `F:\output\tools\soundfonts\fluid\FluidR3 GM2.SF2` | ⚠️ 文件在，但 FluidSynth 报 "not a SoundFont"（可能下载不全），暂不可用 |
 | Salamander Grand Piano | `F:\output\tools\soundfonts\salamander\` | ✅（**仅钢琴**，SFZ 不读 Program Change） |
 
 音色优先级：
@@ -111,6 +194,52 @@ python ds_render.py song.md -o out\vocal.wav --inst 1 --debug
 - 双二阶滤波若用直接 I 递推，**必须先按 a₀ 归一化**，否则极点跑到单位圆外，8.5M 样本跑完溢出成 NaN。
   本工程改用频域精确滤波（`biquad_fft`）。
 - 频域滤波里 `z = exp(-jω)` 的 **ω 必须是弧度/采样点**，不是弧度/秒。
+
+## 自研人声后端（sing_render.py）
+
+```
+python tools\sing_render.py song.md -o inbox\song\vocal_sing.wav --dump-plan inbox\song\singplan.json
+python tools\sing_render.py song.md -o v.wav --tone-semis 0     # 完全按谱面音高，不摆声调
+
+# 换真人采样后端（需要先建 ACV-001 采样库索引）
+python tools\sing_render.py song.md -o v.wav --backend acv --bank <acv_bank.json>
+```
+
+前端 `audio/sing_score.py` 把「MS 发音段」翻成逐音素时间表（段级起止、段级声调、
+音素→共振峰），后端二选一：
+
+- `audio/sing_formant.py`：谐波叠加，只要 numpy，音色明显是合成的；
+- `audio/sing_acv.py` + `audio/acv_bank.py`：从 ACV-001（CC BY-SA 4.0，男声）
+  53053 个真人音素单元里挑片段，TD-PSOLA 对时对音高后拼接，**音色是真人**。
+
+两条后端都**段级时间逐值等于曲谱**，这是 DiffSinger / SynthV 做不到的（它们的音素表是整韵）。
+`singplan.json` 是核对用的：里面每个段的 `start_us/end_us` 应该和曲谱里的段一模一样。
+
+`--backend acv` 的三个要点：颗粒要重采样到「两个输出周期」（不重采样会掉一个八度）、
+选单元先看**原生基频**再看时长、接缝用 sin²/cos² 交叉淡化。
+建库一次约 30 秒：
+
+```
+python -c "import sys;sys.path.insert(0,'score-model/audio');from acv_bank import build_index;\
+build_index(r'F:/output/tools/vocal/datasets/ACV-001/cn', r'.../acv_bank.json')"
+```
+
+### 音素口径对照（audio/acv_phonemes.py）
+
+自研后端只证明「段级语义能兑现」，音色要真得靠真实采样。`acv_phonemes.py` 是给
+**单元拼接后端**准备的映射层：把我们的 `initial/medial/nucleus/coda` 翻成 ACV-001
+数据集的中文音素（`ch A ng` / `f a N` / `d V N`），按官方 `dict-cn-CLI.txt` 逐条对齐。
+
+```python
+import acv_phonemes as acv
+acv.phones_for("iang", "ch")       # ("iA", "ng")
+acv.phones_for("i", "zh")          # ("ih",)   zhi/chi/shi/ri 的 i 是 ih
+acv.ms_to_acv(note.phones, initial="ch", final="iang")   # 带时间的 AcvUnit 列表
+```
+
+三条规则：声母一对一（零声母走 `y/w/rr`）、**介音+韵腹合并**（ACV 没有这个边界）、
+**韵尾独立并钉在 coda 段的真实时间上**。保真度：声母 ✅ / 韵尾 ✅ / 介音-韵腹 ❌。
+覆盖与边界由 `tests/acv_phonemes_test.py`（10 项）守着，改表必须同步改那份字典节选。
 
 ## 规则
 

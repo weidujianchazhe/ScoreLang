@@ -5,7 +5,11 @@ from __future__ import annotations
 import sys as _sys
 from pathlib import Path as _Path
 ROOT = _Path(__file__).resolve().parent.parent
-for _p in (ROOT, *(ROOT / _d for _d in ("core", "notation", "transform", "audio", "render", "tools", "importers", "perform", "analyze", "ms/_core", "scripts"))):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     if str(_p) not in _sys.path:
         _sys.path.insert(0, str(_p))
 
@@ -45,7 +49,7 @@ def call(base, path, method="GET", body=None):
 
 tmp = Path(tempfile.mkdtemp())
 (tmp / "samples").mkdir()
-shutil.copy(HERE / "fixtures" / "legacy" / "simple_melody.md", tmp / "samples" / "simple_melody.md")
+shutil.copy(HERE / "tests" / "fixtures" / "legacy" / "simple_melody.md", tmp / "samples" / "simple_melody.md")
 
 httpd = srv.serve(tmp, port=0)
 port = httpd.server_address[1]

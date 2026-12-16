@@ -7,7 +7,11 @@ SM0049 强制验收：三态真实、J2 成因分列、四层不合并、未决�
 import sys as _sys
 from pathlib import Path as _Path
 ROOT = _Path(__file__).resolve().parent.parent
-for _p in (ROOT, *(ROOT / _d for _d in ("core", "notation", "transform", "audio", "render", "tools", "importers", "perform", "analyze", "ms/_core", "scripts"))):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     if str(_p) not in _sys.path:
         _sys.path.insert(0, str(_p))
 import sys
@@ -208,7 +212,7 @@ def main():
           f"{r_und.J1}/{r_fail.J1}/{r_full.J1}")
 
     # ══ 10. 零映射：判定层无映射产物 ══
-    src = open(ROOT / "analyze/c3_judgment.py", encoding="utf-8").read()
+    src = open(ROOT / "analysis" / "c3_judgment.py", encoding="utf-8").read()
     check("N-10 判定层不含映射执行（零映射）",
           "map_fields" not in src and "_FIELD_MAP_SPEC" not in src
           and "_assemble_s02" not in src,

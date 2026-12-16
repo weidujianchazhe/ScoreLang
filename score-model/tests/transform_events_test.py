@@ -5,7 +5,11 @@ from __future__ import annotations
 import sys as _sys
 from pathlib import Path as _Path
 ROOT = _Path(__file__).resolve().parent.parent
-for _p in (ROOT, *(ROOT / _d for _d in ("core", "notation", "transform", "audio", "render", "tools", "importers", "perform", "analyze", "ms/_core", "scripts"))):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     if str(_p) not in _sys.path:
         _sys.path.insert(0, str(_p))
 
@@ -88,7 +92,7 @@ check("N13 力度已进槽，不再记为损失",
 
 # ── 与示例谱联动 ──────────────────────────────────────────
 from pathlib import Path
-SAMPLES = ROOT / "fixtures" / "legacy"
+SAMPLES = ROOT / "tests" / "fixtures" / "legacy"
 d = mj.loads((SAMPLES / "simple_melody.md").read_text(encoding="utf-8"))
 e2 = te.map_events_ms_to_s02(d, DECL, SCOPE, time_base_us=TB)
 check("N14 示例谱经新入口 → 目标校验通过", e2.target_validation_status == tc.TV_VERIFIED,

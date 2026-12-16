@@ -1,6 +1,6 @@
 ---
 name: score-model
-description: 钢琴乐谱的数学模型与工具链：用 .md 文档或 .py 脚本写 MS 乐谱模型，做校验、渲染、MIDI/WAV/PDF/MD 导出、S02 结构计算与 A 叔（卧式三角琴/Steinway 类）基线对照、用 DiffSinger 把带词的主唱轨渲染成真人人声。Use when 用户说“写一首钢琴曲”“作曲”“写谱”“乐谱模型”“MS 模型”“.md 写谱”“S02 分析”“结构判定”“可弹性”“对照 A 叔/Animenz 基线”“渲染五线谱”“导出 MIDI/WAV/PDF”“写歌”“填词”“人声/演唱/唱一遍”“DiffSinger 渲染人声”。Do NOT use for 直接写 ABC 作为主格式（ABC 仅可导入）、音频母带处理、非钢琴编制优先。
+description: ScoreLang 乐谱数学模型与工具链（2.0-foundation + Model Layer）：用 .md/.py 写 MS 1.0，校验、渲染、导出 PDF/MIDI/WAV/MD；S02 提供结构/技法/形状特征；模型层包含 tokenizer v3、因果 LM、A/B Agent、critic、S02 adapter、多尺度头和技法头。Use when 用户说“写谱”“作曲”“MS 模型”“.md 写谱”“S02”“特征向量”“训练/评估”“A/B 模型”。Do NOT use for 直接写 ABC 作为主格式（ABC 仅可导入）、音频母带处理。
 ---
 
 # ScoreLang · 技能入口
@@ -8,6 +8,16 @@ description: 钢琴乐谱的数学模型与工具链：用 .md 文档或 .py 脚
 > 本页在技能包根；路径相对包根。命令示例默认在 `score-model/` 目录执行。
 > 先读 `score-model/START_HERE.md`（5 分钟），再按下面流程走。
 > 这里只做路由，不重复规范正文。
+
+## 0. 版本边界
+
+- **MS 1.0**：事实层，稳定；写作只用 `.md` / `.py`。
+- **S02 基础层**：结构/技巧/形状/特征向量；只给测量，不给“好听分”。
+- **权重层**：`lm_v003` 为旧基线；A/B v004（`lm_A_v001` / `lm_B_v001`）训练进行中；C、S02 adapter、多尺度头和技法头为独立本地权重。
+- **数据层**：真实 1493 首 + 合成技法片段 275 首保存在本机 `library/`，不随源码仓库分发。
+- **S03 承诺账本**：可选实验层，不属于基础路径。
+- **语言/人声**：实现移到 `score-model/extras/vocal_lang/`，不进入默认包；`ms.vocal.available()` 仍为 False，接口保留。
+- 旧 S02 语义评分、旧 S03 文档不进入本版本入口；不要按旧版理解。
 
 ## 1. 先读（都不需要运行脚本）
 
@@ -94,34 +104,54 @@ song.export_wav("x.wav")
 - 交付默认四件套；PNG 仅作预览，可选；
 - ABC 只用于导入（`score-model/importers/abc2ms.py`），不作为交付格式。
 
-## 5. S02 与基线
+## 5. S02 基础层与特征向量
 
-```bash
-python tools/s02_analyze.py --dir <含 .md 的目录>
-python tools/baseline_compare.py --doc piece.md
+```python
+import s02_api
+p = s02_api.payload("piece.s02")
+# p["structure"]  边界候选/周期/残差
+# p["technique"]  和弦/琶音/音阶/单线条/手交叉…
+# p["shape"]      形状特征 + energy 分量
+# p["feature_vector"] 固定顺序，供学习权重
 ```
 
-- S02 可对**半成品**计算，但整体指标（structure/ending）要等写完再定；
-- 基线（A 叔参照区间）**不在包内**：用 `python tools/animenz_baseline.py` 从参考曲目生成，
-  或用 `--baseline <你的基线.json>` 指向自己的基线。`baseline_compare.py` 找不到基线会直接报错。
+- S02 **不是**语义层，也不是权重；它是确定性测量层；
+- `feature_schema["version"]` 与 `feature_vector` 顺序是训练接口；
+- `style/preference` 仍为 `None`，没有训练数据时不伪造；
+- 旧 `.s02` / `.s02x` 只作兼容/缓存；新数据以 MS + S02 基础层为准。
 
-## 6. 人声（DiffSinger，可选）
+## 6. 渲染（先计划，再匹配，后出声）
 
-曲谱「## 人声段」里写了歌词，就可以渲染成真人人声干声：
+先把曲谱变成与引擎无关的渲染计划，再决定每条轨交给谁：
 
 ```bash
-python tools/ds_render.py song.md -o out/song_vocal.wav
+python tools/render_plan.py song.md --out inbox/song --explain
+python tools/render_plan.py --list-renderers
 ```
 
-- 声库（DiffSinger 中文「绮萱」）、OpenUtau、nsf_hifigan 声码器是**外部依赖，不在包内**；
-  路径用 `--voicebank` / `--vocoder` 覆盖。
-- 三条最容易写错的（`tools/ds_render.py` 顶部有完整注释）：
-  **① 声母挂在上一个音符的尾巴上**，韵母才占满自己那格；
-  **② 时长由声库 dsdur 模型给**，再按音符栅格拉伸，不是自己分配的；
-  **③ 单位不能错**：pitch 喂 MIDI 半音（f0 才是 Hz）、velocity 是速度倍率不是力度、
-  variance 输出不做 sigmoid、SP 段 f0 必须是 0（否则静音会嗡）。
-- 验收用客观门禁，别只靠耳朵：Whisper 转写查可懂度（**测前必须裁掉前后静音**，
-  否则会吐「中文字幕 李宗盛」式幻觉）+ 自相关核对 f0 是否贴合目标音高。
+- 结论只有 `ok / degraded / blocked`；**降级逐条留痕，阻塞给出原因**，不静默丢要求。
+- 输出 `*.renderplan.json`（要听见什么）、`*.renderjob.json`（谁来做、命令模板、母带目标）、
+  `*.render-report.md`（人读）。
+- 能力表可扩展：`score-model/render/renderers.local.json`，同 id 覆盖。
+- 设计细节与门禁：`score-model/docs/spec/渲染方案.md`。
+- **产出一律写 `inbox/<曲名>/`**：工程区不放 `out/`，散落的 wav/mp3 会被结构门禁拦下。
+
+### 6.1 纯乐器
+
+```bash
+python tools/render_plan.py song.md --out inbox/song --emit-midi --bpm 96
+```
+
+- 钢琴 → sfizz + Salamander；多乐器/鼓组 → FluidSynth + Arachno。
+- **FluidSynth 的 `-g` 要留余量**：14 轨编制用 0.9 实测削波，0.6 才干净。
+- 采样钢琴直出很轻（约 −9.7 dBFS），母带抬 8~9 dB 是正常的。
+
+### 6.2 人声 / 语言（可选扩展）
+
+- 当前版本以**纯器乐**为主；
+- 语言字典、人声合成、相关工具已移到 `score-model/extras/vocal_lang/`，**不进入默认包**；
+- 核心接口保留：`ms.vocal.available()` 返回 `False`，`write_vocal()` 仍可写段结构；
+- 等语言渲染具备条件时，再从 extras 接入。
 
 ## 7. 边界
 
@@ -132,11 +162,7 @@ python tools/ds_render.py song.md -o out/song_vocal.wav
 
 - 模型权威：`score-model/docs/spec/数学乐谱规范.md`
 - 演奏/记谱：`score-model/docs/spec/演奏与记谱.md`
-- S02（关系测量层，**不给分**）：`score-model/docs/spec/S02手册.md`
-- S03（翻译层，**已实现**）：`score-model/docs/spec/S03语义层设计.md`
-  —— 不做"语义标签"，做**承诺账本**：一首曲子的意思 = 它在谱面上开了哪些欠条、兑现了哪些。
-  产物四件：`themes`（主题档案）/ `ledger`（账本）/ `gaps`（缺口 + 三种改法）/ `reading.md`（整篇读解）。
-  用法：`python tools/mscli.py s03 translate <曲谱>.md --time-base 500000`
-  改曲子的依据在 `gaps`：每条带「保守 / 中等 / 激进」三种改法，数字来自这张谱。
+- S02 基础层：`score-model/docs/spec/S02基础层.md`
 - 边界契约：`score-model/docs/spec/边界与契约.md`
 - API/工具：`score-model/docs/spec/API与工具.md`
+- 版本：`VERSION.md`

@@ -18,3 +18,13 @@ inbox/*
 .env
 .venv/
 venv/
+
+# local corpus / weights / training artifacts
+library/
+*.safetensors
+score-model/model/weights/
+score-model/model/agents/*/weights/
+score-model/model/agents/*/generator/*.safetensors
+score-model/cache/
+score-model/output/
+

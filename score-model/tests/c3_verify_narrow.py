@@ -10,7 +10,11 @@
 import sys as _sys
 from pathlib import Path as _Path
 ROOT = _Path(__file__).resolve().parent.parent
-for _p in (ROOT, *(ROOT / _d for _d in ("core", "notation", "transform", "audio", "render", "tools", "importers", "perform", "analyze", "ms/_core", "scripts"))):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     if str(_p) not in _sys.path:
         _sys.path.insert(0, str(_p))
 import sys
@@ -191,7 +195,7 @@ def main():
           r.J1 == cj.J1_LOSSY and r.J2 == cj.J2_DELIVER, f"{r.J1}/{r.J2}")
     # 4f 政策来源：C3 只认冻结许可集字符串；来源保证属证据包契约
     #    记录缺口而非复制 C2 规则
-    src = open(ROOT / "analyze/c3_judgment.py", encoding="utf-8").read()
+    src = open(ROOT / "analysis" / "c3_judgment.py", encoding="utf-8").read()
     check("V4-6 许可集=冻结政策常量（非任意字符串）",
           "HARD_DEGRADEABLE" in src and "LOSSY_OK" in src
           and "ALLOWED = {HARD_DEGRADEABLE, LOSSY_OK}" in src,

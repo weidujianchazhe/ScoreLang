@@ -1,0 +1,9 @@
+{
+ "name": "B",
+ "role": "challenger",
+ "feature_dim": 33,
+ "n_experts": 4,
+ "top_k": 2,
+ "seed": 29,
+ "status": "skeleton"
+}

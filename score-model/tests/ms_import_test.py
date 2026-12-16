@@ -6,7 +6,11 @@ import sys as _sys
 import tempfile
 from pathlib import Path as _Path
 ROOT = _Path(__file__).resolve().parent.parent
-for _p in (ROOT, *(ROOT / _d for _d in ("core", "notation", "transform", "audio", "render", "tools", "importers", "perform", "analyze", "ms/_core", "scripts"))):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     if str(_p) not in _sys.path:
         _sys.path.insert(0, str(_p))
 
@@ -20,7 +24,7 @@ import ms_midi as mm
 import ms_semantics as ms
 
 HERE = ROOT
-FIX = HERE / "fixtures" / "real"
+FIX = HERE / "tests" / "fixtures" / "real"
 results = []
 
 
@@ -59,7 +63,7 @@ check("X8 力度记号 mf → 1250‰ 且来源为 notated_inferred",
 tmp.unlink(missing_ok=True)
 
 # 小样例（twinkle）也能导
-doc2, rep2 = mi.import_musicxml(HERE / "fixtures" / "twinkle_theme.musicxml")
+doc2, rep2 = mi.import_musicxml(HERE / "tests" / "fixtures" / "twinkle_theme.musicxml")
 check("X9 twinkle 可导入且合法", rep2["notes"] > 0 and ev.validate(doc2) == [],
       str(rep2["notes"]))
 
@@ -108,7 +112,7 @@ with zipfile.ZipFile(mxl, "w") as z:
                '<?xml version="1.0"?><container><rootfiles>'
                '<rootfile full-path="s.musicxml"/></rootfiles></container>')
     z.writestr("s.musicxml",
-               (HERE / "fixtures" / "twinkle_theme.musicxml").read_text(encoding="utf-8"))
+               (HERE / "tests" / "fixtures" / "twinkle_theme.musicxml").read_text(encoding="utf-8"))
 dm, rm = mi.import_musicxml(mxl)
 check("X18 .mxl 与直接 MusicXML 结果一致", rm["notes"] == rep2["notes"],
       f"{rm['notes']} vs {rep2['notes']}")

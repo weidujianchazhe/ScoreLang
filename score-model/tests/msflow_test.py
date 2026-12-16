@@ -8,7 +8,11 @@ import tempfile
 from pathlib import Path as _Path
 
 ROOT = _Path(__file__).resolve().parent.parent
-for _p in (ROOT, *(ROOT / _d for _d in ("core", "notation", "transform", "audio", "render", "tools", "importers", "perform", "analyze", "ms/_core", "scripts"))):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     if str(_p) not in _sys.path:
         _sys.path.insert(0, str(_p))
 
@@ -20,7 +24,7 @@ def check(name, cond, detail=""):
 
 
 lib = _Path(tempfile.mkdtemp())
-res = msflow.run(ROOT / "samples" / "simple_melody.md", work_root=lib)
+res = msflow.run(ROOT / "score" / "samples" / "simple_melody.md", work_root=lib)
 run_dir = _Path(res["run_dir"])
 
 check("L1 六步都成功", [s["name"] for s in res["steps"]] == list(msflow.STEPS),
@@ -68,7 +72,7 @@ rows = msflow.list_runs(lib)
 check("L9 list 能列出 run", any(r["run_id"] == res["run_id"] for r in rows), str(rows))
 
 check("L10 两次 run 的 run_id 不同",
-      msflow.run(ROOT / "samples" / "simple_melody.md", work_root=lib)["run_id"]
+      msflow.run(ROOT / "score" / "samples" / "simple_melody.md", work_root=lib)["run_id"]
       != res["run_id"])
 
 fail = [r for r in R if not r[1]]

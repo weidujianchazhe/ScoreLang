@@ -12,7 +12,11 @@ from __future__ import annotations
 import sys as _sys
 from pathlib import Path as _Path
 ROOT = _Path(__file__).resolve().parent.parent
-for _p in (ROOT, *(ROOT / _d for _d in ("core", "notation", "transform", "audio", "render", "tools", "importers", "perform", "analyze", "ms/_core", "scripts"))):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     if str(_p) not in _sys.path:
         _sys.path.insert(0, str(_p))
 
@@ -24,7 +28,7 @@ import ms_to_s02 as conv
 import s02_to_ms as back
 import ms_io
 
-SAMPLES = ROOT / "fixtures" / "legacy"
+SAMPLES = ROOT / "tests" / "fixtures" / "legacy"
 TB = 500_000
 results = []
 details = []
@@ -97,7 +101,7 @@ for name in ("simple_melody", "chords_and_pedal", "ornaments"):
     check(f"R6[{name}] 踏板段数与深度一致", ped)
 
 # ── 2. 复杂节奏（7/8 第二首，含三连音 → 量化差异应可解释）────
-doc2 = ms_io.load(Path(__file__).resolve().parent.parent / "fixtures" / "legacy" / "chords_and_pedal.md")
+doc2 = ms_io.load(Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "legacy" / "chords_and_pedal.md")
 s2, b2, l2, g2 = roundtrip(doc2, tb=416_667)
 B2, C2, dev2, cnt2, ped2 = compare(doc2, s2, b2, 416_667, "跳格子")
 check("R6-B[7/8] 三槽数值全等", B2)
@@ -106,7 +110,7 @@ check("R6[7/8] 音符数一致", cnt2)
 
 # ── 2b. 真实谱（K545 前 8 小节，MusicXML 导入）────────────
 import ms_import as mi
-FIX = ROOT / 'fixtures' / 'real'
+FIX = ROOT / 'tests' / 'fixtures' / 'real'
 k545, _rep = mi.import_musicxml(FIX / 'k545_exp.musicxml', max_measures=8)
 s3, b3, l3, g3 = roundtrip(k545, tb=454_545)
 B3, C3, dev3, cnt3, ped3 = compare(k545, s3, b3, 454_545, 'K545-8小节')

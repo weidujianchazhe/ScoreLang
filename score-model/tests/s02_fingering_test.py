@@ -6,7 +6,11 @@ import sys as _sys
 from pathlib import Path as _Path
 
 ROOT = _Path(__file__).resolve().parent.parent
-for _p in (ROOT, *(ROOT / _d for _d in ("core", "notation", "transform", "audio", "render", "tools", "importers", "perform", "analyze", "ms/_core", "scripts"))):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     if str(_p) not in _sys.path:
         _sys.path.insert(0, str(_p))
 
@@ -41,7 +45,7 @@ def score_of(chords, *, bar=1920):
 
 
 cfg = wt.load()
-check("F1 权重含 fingering 段", "fingering" in cfg and cfg["fingering"]["span_limit"] == 12,
+check("F1 权重含 fingering 段", "fingering" in cfg and cfg["fingering"]["span_limit"] == 16,
       str(cfg.get("fingering")))
 
 # ── 1) 够得着 ──────────────────────────────────────────
@@ -50,12 +54,13 @@ check("F2 八度跨度不算超限", octave["windows"][0]["hand_span"] == 12
       and octave["windows"][0]["stretch"] == 0, str(octave["windows"][0]))
 
 tenth = s02_fingering.analyze(score_of([(0, [60, 76])]))
-check("F3 十度（16 半音）记为超限", tenth["windows"][0]["stretch"] == 1,
-      str(tenth["windows"][0]))
-check("F4 十度难度为满值", tenth["windows"][0]["hard"] == 1.0, str(tenth["windows"][0]))
+big20 = s02_fingering.analyze(score_of([(0, [60, 80])]))
+check("F3 十三度（20 半音）记为超限", big20["windows"][0]["stretch"] == 1,
+      str(big20["windows"][0]))
+check("F4 十三度难度为满值", big20["windows"][0]["hard"] == 1.0, str(big20["windows"][0]))
 
-big = s02_fingering.analyze(score_of([(0, [48, 72])]))
-check("F5 两个八度判为难（拆两手后手位移动大）",
+big = s02_fingering.analyze(score_of([(0, [48, 78])]))
+check("F5 超大跳判为难（拆两手后手位移动大）",
       big["windows"][0]["hard"] > 0 and big["windows"][0]["hand_jump"] >= 24,
       str(big["windows"][0]))
 
@@ -78,8 +83,8 @@ check("F10 hard_bars 只收有难度的窗口",
       str(len(tenth["hard_bars"])))
 
 # ── 4) 人话结论 ────────────────────────────────────────
-check("F11 十度给出可读结论", "十度" in s02_fingering.label(tenth["windows"][0]),
-      s02_fingering.label(tenth["windows"][0]))
+check("F11 十三度给出可读结论", "十度" in s02_fingering.label(big20["windows"][0]),
+      s02_fingering.label(big20["windows"][0]))
 check("F12 正常窗口结论为正常", s02_fingering.label(octave["windows"][0]) == "正常")
 
 # ── 5) 确定性 ─────────────────────────────────────────

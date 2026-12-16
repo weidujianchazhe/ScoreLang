@@ -13,12 +13,13 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "score"))
 results = []
 
 
 def _cli() -> Path:
     base = Path(os.environ.get("MS_CLI_ROOT") or ROOT)
-    for name in ("tools/mscli_external.py", "tools/mscli.py"):
+    for name in ("score/tools/mscli_external.py", "score/tools/mscli.py"):
         p = base / name
         if p.exists():
             return p
@@ -26,7 +27,7 @@ def _cli() -> Path:
 
 
 CLI = _cli()
-BASE = CLI.parent.parent
+BASE = CLI.parent.parent.parent
 
 
 def check(name, cond, detail=""):

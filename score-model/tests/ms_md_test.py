@@ -7,9 +7,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-for _p in (ROOT / "ms", ROOT / "ms" / "_core", ROOT / "perform",
-           ROOT / "render", ROOT / "audio", ROOT / "analyze",
-           ROOT / "importers"):
+for _p in (ROOT, ROOT / "score", ROOT / "score" / "ms",
+           ROOT / "score" / "ms" / "_core", ROOT / "score" / "perform",
+           ROOT / "score" / "render", ROOT / "score" / "audio",
+           ROOT / "score" / "importers", ROOT / "score" / "tools",
+           ROOT / "analysis", ROOT / "score" / "scripts"):
     sys.path.insert(0, str(_p))
 
 import ms_events as ev  # noqa: E402

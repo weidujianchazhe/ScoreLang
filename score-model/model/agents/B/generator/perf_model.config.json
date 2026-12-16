@@ -1,0 +1,204 @@
+{
+ "format": "scorelang.weights.v1",
+ "version": 1,
+ "model_type": "causal_lm",
+ "vocab_size": 135824,
+ "d_model": 128,
+ "n_heads": 4,
+ "n_layers": 2,
+ "context": 256,
+ "dropout": 0.1,
+ "lr": 0.0003,
+ "batch_size": 8,
+ "epochs": 1,
+ "seed": 12,
+ "stride": 128,
+ "vocab_version": "ms-token-1",
+ "tensors": {
+  "tok.weight": {
+   "shape": [
+    135824,
+    128
+   ],
+   "dtype": "float32"
+  },
+  "pos.weight": {
+   "shape": [
+    256,
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.self_attn.in_proj_weight": {
+   "shape": [
+    384,
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.self_attn.in_proj_bias": {
+   "shape": [
+    384
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.self_attn.out_proj.weight": {
+   "shape": [
+    128,
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.self_attn.out_proj.bias": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.linear1.weight": {
+   "shape": [
+    512,
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.linear1.bias": {
+   "shape": [
+    512
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.linear2.weight": {
+   "shape": [
+    128,
+    512
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.linear2.bias": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.norm1.weight": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.norm1.bias": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.norm2.weight": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.0.norm2.bias": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.self_attn.in_proj_weight": {
+   "shape": [
+    384,
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.self_attn.in_proj_bias": {
+   "shape": [
+    384
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.self_attn.out_proj.weight": {
+   "shape": [
+    128,
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.self_attn.out_proj.bias": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.linear1.weight": {
+   "shape": [
+    512,
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.linear1.bias": {
+   "shape": [
+    512
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.linear2.weight": {
+   "shape": [
+    128,
+    512
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.linear2.bias": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.norm1.weight": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.norm1.bias": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.norm2.weight": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "blocks.layers.1.norm2.bias": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "ln.weight": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "ln.bias": {
+   "shape": [
+    128
+   ],
+   "dtype": "float32"
+  },
+  "head.weight": {
+   "shape": [
+    135824,
+    128
+   ],
+   "dtype": "float32"
+  }
+ }
+}
