@@ -1,7 +1,7 @@
 # 谱语 · ScoreLang 2.0-foundation + Model Layer
 
-> 整个 `F:\output\ScoreLang` 是技能包；`score-model/` 是包内工程本体。
-> 平台入口：[`SKILL.md`](SKILL.md)；版本边界：[`VERSION.md`](VERSION.md)；工程总览：[`score-model/START_HERE.md`](score-model/START_HERE.md)。
+> 乐谱数学事实层 + 可复算 S02 分析 + 可训练模型层。
+> 覆盖 MS 1.0、写作/校验/渲染、tokenizer v3、A/B Agent、S02 特征与技法头。
 
 ## 当前内容
 
